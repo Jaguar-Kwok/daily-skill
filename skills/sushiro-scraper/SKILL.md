@@ -27,18 +27,19 @@ endpoint returned HTTP 200 with `content-type: application/json`.
 
 ## Quick reference
 
-**Preferred approach (L0):** Run the bundled stdlib-only Python script
-[`scripts/sushiro.py`](scripts/sushiro.py) whenever `python3` is available — it
-implements the exact URLs, headers, 10-field mapping, 30s `/tmp` cache, retry
-backoff, and ≥1.2s politeness pacing with zero external dependencies. Fall back
-to raw `curl` / HTTP / `webfetch` only if Python cannot run.
+**Preferred approach (L0 → L1):**
+- **L0 (preferred):** Run the bundled stdlib-only Python script
+  [`scripts/sushiro.py`](scripts/sushiro.py) whenever `python3` is available —
+  it implements the exact URLs, headers, 10-field mapping, 15s `/tmp` cache,
+  and retry backoff with zero external dependencies.
+- **L1 (Bash fallback):** If `python3` is unavailable, run
+  [`scripts/sushiro.sh`](scripts/sushiro.sh) (uses `curl` + optional `jq`).
+- Fall back to raw HTTP / `webfetch` / `websearch` only if neither script can run.
 
-| Data (was MCP tool) | Bundled script command | Public? | Fallback order |
+| Data (was MCP tool) | Python (L0, preferred) / Bash (L1) | Public? | Fallback order |
 |---|---|---|---|
-| `list_stores` — stores near a point, closest first, with ticket-issuing status and wait | `python3 scripts/sushiro.py list-stores [--lat 22.0 --lon 114.0]` | yes | L0 (script) → L1 (direct GET/curl) → L4 (`webfetch`/`websearch`) → L5 |
-| `get_store_queue` — one store's live ticket queue (`storeQueue[0]` = next ticket served) | `python3 scripts/sushiro.py store-queue <store_id>` | yes | L0 (script) → L1 (direct GET/curl) → L4 (`webfetch`/`websearch`) → L5 |
-
-Both tools hit the same host and API, so they share one ladder and one politeness budget.
+| `list_stores` — stores near a point, closest first, with ticket-issuing status and wait | `python3 scripts/sushiro.py list-stores [--lat 22.0 --lon 114.0]` / `bash scripts/sushiro.sh list-stores [lat] [lon]` | yes | L0 (Python) → L1 (Bash) → L4 (`webfetch`/`websearch`) → L5 |
+| `get_store_queue` — one store's live ticket queue (`storeQueue[0]` = next ticket served) | `python3 scripts/sushiro.py store-queue <store_id>` / `bash scripts/sushiro.sh store-queue <store_id>` | yes | L0 (Python) → L1 (Bash) → L4 (`webfetch`/`websearch`) → L5 |
 
 ## list_stores — List Sushiro Hong Kong stores near a point, closest first
 
@@ -133,9 +134,8 @@ Headers: Accept: application/json
 User-Agent: sushiro-scraper/1.0 (personal research)
 ```
 
-One call per store id. Never loop over many stores in one turn; if the user
-names several stores, make the calls one at a time and pause 2 seconds between
-them (see Politeness).
+One call per store id. Never loop over the entire store list in one turn; if
+the user names a few stores, query only those stores.
 
 **Fallbacks for this source:** same ladder as `list_stores` — L1 stdlib script
 (with backoff on 429/5xx), L2 curl+jq, L4 webfetch/websearch, L5 report.
@@ -197,28 +197,26 @@ Escalation triggers:
 ## Politeness
 
 The upstream is a real production ticketing system run by Sushiro Hong Kong.
-The MCP server this came from throttled itself to at most one upstream request
-per second, serialized — preserve that behavior:
+Use it responsibly:
 
-- At least 1–2 seconds between any two calls to `sushipass.sushiro.com.hk`;
-  there must never be more than one in-flight request.
 - One store per queue call; never batch-loop over the whole store list (no
   "refresh all queues", no N+1 fan-out).
-- Reuse results already fetched this session (cache in `/tmp` or the session
-  dir) instead of refetching the same URL.
-- If the user wants live monitoring (排隊監察), re-check no more often than
-  once every 30–60 seconds, and only for the stores they actually care about.
+- Reuse results already fetched within the last 15 seconds (cache in `/tmp` or
+  the session dir) instead of refetching the same URL unnecessarily.
+- If the user wants live monitoring (排隊監察), recommend checking every 15
+  seconds, and only for the stores they actually care about.
 - Public data only; a login wall means stop, not bypass.
-- Cap total calls per session; there is no batch endpoint, so the cap IS the
-  batching.
 
 ## Self-healing
 
-If `scripts/sushiro.py` fails because the upstream API changed, moved, or
-returned an unexpected schema (e.g. HTTP 404, 401, or changed JSON keys):
+If `scripts/sushiro.py` or `scripts/sushiro.sh` fails because the upstream API
+changed, moved, or returned an unexpected schema (e.g. HTTP 404, 401, or
+changed JSON keys):
 1. Use `websearch` / `webfetch` to fetch the latest SushiPass API documentation
    or endpoint specification from the source.
-2. Update **both** [`scripts/sushiro.py`](scripts/sushiro.py) and this `SKILL.md`
-   immediately so the script stays accurate for future invocations, noting what
-   changed and when.
-3. Re-run `scripts/sushiro.py` to verify the fix before replying.
+2. Update **all three** — [`scripts/sushiro.py`](scripts/sushiro.py),
+   [`scripts/sushiro.sh`](scripts/sushiro.sh), and this `SKILL.md` — immediately
+   so the scripts stay accurate for future invocations, noting what changed and
+   when.
+3. Re-run `scripts/sushiro.py` (and `scripts/sushiro.sh`) to verify the fix
+   before replying.

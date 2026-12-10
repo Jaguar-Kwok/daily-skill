@@ -43,12 +43,13 @@ for the complete MTR line/station code tables, Light Rail numeric station IDs
 
 ## Quick reference
 
-**Preferred approach (L0):** Run the bundled stdlib-only Python script
-[`scripts/hk_transport.py`](scripts/hk_transport.py) whenever `python3` is
-available — it implements all 6 APIs (including MTR Bus POST, KMB ETA
-deduplication, MTR HTTP-200 error checking, Light Rail `special` route handling,
-24h `/tmp` caching for static route/stop lists, and ≥1s per-host pacing) with
-zero external dependencies:
+**Preferred approach (L0 → L1):**
+- **L0 (preferred):** Run the bundled stdlib-only Python script
+  [`scripts/hk_transport.py`](scripts/hk_transport.py) whenever `python3` is
+  available — it implements all 6 APIs (including MTR Bus POST, KMB ETA
+  deduplication, MTR HTTP-200 error checking, Light Rail `special` route handling,
+  24h `/tmp` caching for static route/stop lists, and ≥1s per-host pacing) with
+  zero external dependencies:
 
 ```bash
 python3 scripts/hk_transport.py mtr ISL ADM
@@ -59,7 +60,15 @@ python3 scripts/hk_transport.py route-stops ctb 969 --direction outbound
 python3 scripts/hk_transport.py find-route kmb "Mong Kok"
 ```
 
-Fall back to the raw HTTP recipes below only if `python3` cannot run.
+- **L1 (Bash fallback):** If `python3` is unavailable, run
+  [`scripts/hk_transport.sh`](scripts/hk_transport.sh) (`curl`-only):
+
+```bash
+bash scripts/hk_transport.sh mtr ISL ADM
+bash scripts/hk_transport.sh bus-eta ctb 002153 zh-hant
+```
+
+Fall back to the raw HTTP recipes below only if neither script can run.
 
 | Network / Capability (was MCP tool) | Upstream host | Auth | Preferred layer | Fallback order |
 |---|---|---|---|---|
@@ -252,12 +261,14 @@ Escalation triggers:
 
 ## Self-healing
 
-If `scripts/hk_transport.py` fails because an upstream API changed, moved, or
-drifted from its specification (e.g. HTTP 404, 401, changed JSON keys, or new
-error shapes):
+If `scripts/hk_transport.py` or `scripts/hk_transport.sh` fails because an
+upstream API changed, moved, or drifted from its specification (e.g. HTTP 404,
+401, changed JSON keys, or new error shapes):
 1. Use `websearch` / `webfetch` to fetch the latest official API specification /
    data dictionary from data.gov.hk or the operator's portal.
-2. Update **both** [`scripts/hk_transport.py`](scripts/hk_transport.py) and this
-   `SKILL.md` (and `references/catalogues.md` if station/route codes changed)
+2. Update **all three** — [`scripts/hk_transport.py`](scripts/hk_transport.py),
+   [`scripts/hk_transport.sh`](scripts/hk_transport.sh), and this `SKILL.md`
+   (plus `references/catalogues.md` if station/route codes changed) —
    immediately, noting what changed and when.
-3. Re-run `scripts/hk_transport.py` to verify the fix before replying.
+3. Re-run `scripts/hk_transport.py` (and `scripts/hk_transport.sh`) to verify
+   the fix before replying.

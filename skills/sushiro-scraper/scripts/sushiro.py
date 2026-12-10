@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Stdlib-only CLI for Sushiro Hong Kong (SushiPass) public API.
 
-Zero external dependencies. Enforces polite pacing (>=1.2s between calls to
-sushipass.sushiro.com.hk) and short /tmp caching (30s).
+Zero external dependencies. Uses a short 15s /tmp cache.
 """
 
 from __future__ import annotations
@@ -10,7 +9,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import sys
 import time
 import urllib.error
@@ -22,41 +20,20 @@ from typing import Any
 BASE_URL = "https://sushipass.sushiro.com.hk/api/2.0"
 USER_AGENT = "sushiro-scraper/1.0 (personal research)"
 TIMEOUT_SEC = 30
-MIN_INTERVAL_SEC = 1.2
-CACHE_TTL_SEC = 30
+CACHE_TTL_SEC = 15
 CACHE_DIR = Path("/tmp/sushiro_scraper_cache")
-PACE_FILE = CACHE_DIR / "_last_request_ts"
-
-
-def _ensure_cache_dir() -> None:
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-
-
-def _pace() -> None:
-    _ensure_cache_dir()
-    now = time.time()
-    if PACE_FILE.exists():
-        try:
-            last = float(PACE_FILE.read_text().strip())
-            wait = MIN_INTERVAL_SEC - (now - last)
-            if wait > 0:
-                time.sleep(wait)
-        except ValueError:
-            pass
-    PACE_FILE.write_text(str(time.time()))
 
 
 def _cache_path(url: str) -> Path:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:24]
     return CACHE_DIR / f"{digest}.json"
 
 
 def _fetch_json(url: str, use_cache: bool = True) -> Any:
-    _ensure_cache_dir()
     cpath = _cache_path(url)
     if use_cache and cpath.exists():
-        age = time.time() - cpath.stat().st_mtime
-        if age < CACHE_TTL_SEC:
+        if time.time() - cpath.stat().st_mtime < CACHE_TTL_SEC:
             try:
                 return json.loads(cpath.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
@@ -68,7 +45,6 @@ def _fetch_json(url: str, use_cache: bool = True) -> Any:
     }
     backoffs = (2, 4, 8)
     for attempt in range(len(backoffs) + 1):
-        _pace()
         req = urllib.request.Request(url, headers=headers, method="GET")
         try:
             with urllib.request.urlopen(req, timeout=TIMEOUT_SEC) as resp:
@@ -151,13 +127,13 @@ def main() -> int:
     p_list.add_argument("--lat", type=float, default=22.0, help="Centre latitude (default: 22.0)")
     p_list.add_argument("--lon", type=float, default=114.0, help="Centre longitude (default: 114.0)")
     p_list.add_argument("--region", default="HK", help="Region code (default: HK)")
-    p_list.add_argument("--no-cache", action="store_true", help="Bypass 30s /tmp cache")
+    p_list.add_argument("--no-cache", action="store_true", help="Bypass 15s /tmp cache")
     p_list.set_defaults(func=cmd_list_stores)
 
     p_queue = sub.add_parser("store-queue", help="Get live ticket queue for one store ID")
     p_queue.add_argument("store_id", type=int, help="Numeric store ID from list-stores")
     p_queue.add_argument("--region", default="HK", help="Region code (default: HK)")
-    p_queue.add_argument("--no-cache", action="store_true", help="Bypass 30s /tmp cache")
+    p_queue.add_argument("--no-cache", action="store_true", help="Bypass 15s /tmp cache")
     p_queue.set_defaults(func=cmd_store_queue)
 
     args = parser.parse_args()

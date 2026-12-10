@@ -63,10 +63,10 @@ Follow the repository conventions and skeletons in [output-templates.md](./refer
 
 Unless the user asks for `SKILL.md`-only or a different target path, create:
 
-1. **`skills/<skill-name>/scripts/<script-name>.py`** (required for HTTP/API/CSV/local-data MCPs) — a standalone, **stdlib-only Python 3 CLI** (`argparse`, `urllib.request`, `json`, `csv`, `math`, `time`, `pathlib`, etc. — **zero `pip`/`uv` installs**):
-   - Exposes clean subcommands matching the converted MCP tools/tasks and prints JSON to stdout.
-   - Implements exact URLs, headers, normalization, deduplication, sentinel handling, `/tmp` session caching, retry backoff on 429/5xx, and polite per-host pacing (`>=1–2s`).
-   - Marked executable (`chmod +x` with `#!/usr/bin/env python3`).
+1. **`skills/<skill-name>/scripts/<script-name>.py` (preferred) + `skills/<skill-name>/scripts/<script-name>.sh` (Bash fallback)** (required for HTTP/API/CSV/local-data MCPs):
+   - **Python script (`<script-name>.py`, L0 preferred):** standalone **stdlib-only Python 3 CLI** (`argparse`, `urllib.request`, `json`, `csv`, `math`, `time`, `pathlib`, etc. — **zero `pip`/`uv` installs**), exposing clean subcommands matching the converted MCP tools and printing JSON to stdout, with exact URLs, headers, normalization, deduplication, sentinel handling, `/tmp` caching, and retry backoff on 429/5xx.
+   - **Bash script (`<script-name>.sh`, L1 fallback):** portable `#!/usr/bin/env bash` CLI using only `curl` (and optional `jq` when present) for environments without `python3`.
+   - Mark both executable (`chmod +x`).
 
 2. **`skills/<skill-name>/SKILL.md`** (required) — must include:
    - **Frontmatter:** lowercase hyphenated `name` and a rich, trigger-oriented `description` covering what it does, that no MCP server is required, natural English (and Chinese/local-language if relevant) trigger phrases, and `Generated from <repo>`.
@@ -76,14 +76,14 @@ Unless the user asks for `SKILL.md`-only or a different target path, create:
    - **Per-task / per-tool recipes:** inputs (with defaults; ask if required input is missing, never guess silently), exact literal HTTP recipe (as reference and fallback), parsing/field-mapping table, return format, and known errors.
    - **Return format rules:** human-readable prose + compact markdown table by default (raw JSON only if explicitly asked), plain-text labels (avoid `**bold**` on labels for chat surfaces that print literal asterisks), cap long tables at ~10–15 rows and offer the rest, surface upstream failures transparently.
    - **Multi-layer fallback ladder:**
-     - `L0`: bundled stdlib Python script (`python3 scripts/<script-name>.py ...`).
-     - `L1`: direct HTTP / throwaway stdlib script if needed.
-     - `L2`: `curl` + `jq` (fallback `python3 -m json.tool`).
+     - `L0`: bundled stdlib Python script (`python3 scripts/<script-name>.py ...`) — preferred whenever `python3` is available.
+     - `L1`: bundled Bash script (`bash scripts/<script-name>.sh ...`) — fallback when `python3` is unavailable.
+     - `L2`: direct `curl` + `jq` (fallback `python3 -m json.tool`).
      - `L4`: provider `webfetch` / `websearch` (for relocated endpoints or updated API docs).
      - `L5`: graceful degradation (cached result with age, or precise failure report).
      - Explicit escalation triggers (403/418, 429, 404/DNS, 401, 301/302 login wall, HTML-instead-of-JSON) and "one diagnosis before one retry".
-   - **Politeness rules:** pacing between calls to the same host, no N+1 fan-out loops, `/tmp/` session caching, monitoring interval caps (≥30–60s), public data only / never bypass login walls.
-   - **Self-healing rule:** if the bundled script is outdated or fails due to an upstream API change, fetch the latest API documentation from the source (`websearch`/`webfetch`), update **both** `scripts/<script-name>.py` and `SKILL.md` immediately (noting what changed and when), and re-run the script to verify.
+   - **Politeness rules:** no N+1 fan-out loops, `/tmp/` session caching, sensible monitoring interval caps, public data only / never bypass login walls.
+   - **Self-healing rule:** if the bundled scripts are outdated or fail due to an upstream API change, fetch the latest API documentation from the source (`websearch`/`webfetch`), update **all three** (`scripts/<script-name>.py`, `scripts/<script-name>.sh`, and `SKILL.md`) immediately (noting what changed and when), and re-run to verify.
 
 3. **`skills/<skill-name>/README.md` (繁體中文（香港）) & `skills/<skill-name>/README.en.md` (English)** — keep both in sync:
    - Standalone copy-pasteable chatbot prompt with silent **Step 0 capability self-check** (`CODE-NET` → `CODE` → `FETCH` → `SEARCH` → `NONE` with exact `curl` + browser URL fallback), data conventions, recipes, return format, and politeness.

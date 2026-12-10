@@ -46,9 +46,9 @@ anyone to use it, for or in connection with:
 - misrepresenting your identity or the origin of requests; or
 - any unlawful purpose.
 
-The bundled documentation deliberately enforces politeness (at least 1 second
-between requests, no fan-out loops, live re-checks no more often than every
-30–60 seconds). Keep those limits intact in any modification or fork.
+The bundled documentation deliberately enforces politeness (no fan-out loops,
+live re-checks recommended every 15 seconds). Keep those limits intact in any
+modification or fork.
 
 ### 5. Limitation of liability
 
@@ -112,8 +112,8 @@ good faith and may remove or amend the content in question.
 - 虛報身份或請求來源；或
 - 任何違法用途。
 
-隨附文件刻意加入禮儀限制（請求之間至少相隔 1 秒、禁止大量散發、即時重查不
-多於每 30–60 秒一次）。任何修改或分支都應保留這些限制。
+隨附文件刻意加入禮儀限制（禁止大量散發、即時重查建議每 15 秒一次）。任何修改
+或分支都應保留這些限制。
 
 ### 5. 法律責任的限制
 

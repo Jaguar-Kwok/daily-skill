@@ -33,15 +33,17 @@ exception. Full notices: NOTICE.md / DISCLAIMER.md.
 
 ## Quick reference
 
-**Preferred approach (L0):** Run the bundled stdlib-only Python script
-[`scripts/<script-name>.py`](scripts/<script-name>.py) whenever `python3` is
-available — zero external dependencies, built-in caching, normalization, and
-polite pacing. Fall back to raw HTTP / `curl` / `webfetch` only if Python
-cannot run.
+**Preferred approach (L0 → L1):**
+- **L0 (preferred):** Run the bundled stdlib-only Python script
+  [`scripts/<script-name>.py`](scripts/<script-name>.py) whenever `python3` is
+  available — zero external dependencies, built-in caching, and normalization.
+- **L1 (Bash fallback):** If `python3` is unavailable, run
+  [`scripts/<script-name>.sh`](scripts/<script-name>.sh) (`curl`-only).
+- Fall back to raw HTTP / `webfetch` / `websearch` only if neither script can run.
 
 | Source / Capability (was MCP tool) | Auth | Preferred layer | Fallback order |
 |---|---|---|---|
-| `<tool_or_source>` — <short purpose> | None / `<ENV_VAR>` | L0 (`scripts/<script-name>.py`) | L1 (direct GET) → L2 (`curl`+`jq`) → L4 → L5 |
+| `<tool_or_source>` — <short purpose> | None / `<ENV_VAR>` | L0 (`scripts/<script-name>.py`) | L1 (`scripts/<script-name>.sh`) → L2 (`curl`+`jq`) → L4 → L5 |
 
 ## Data conventions (important!)
 
@@ -103,13 +105,15 @@ Escalation triggers:
 
 ## Self-healing
 
-If `scripts/<script-name>.py` fails because the upstream API changed, moved, or
-drifted from its specification:
+If `scripts/<script-name>.py` or `scripts/<script-name>.sh` fails because the
+upstream API changed, moved, or drifted from its specification:
 1. Use `websearch` / `webfetch` to fetch the latest API documentation from the
    official source.
-2. Update **both** [`scripts/<script-name>.py`](scripts/<script-name>.py) and
-   this `SKILL.md` immediately, noting what changed and when.
-3. Re-run `scripts/<script-name>.py` to verify the fix before replying.
+2. Update **all three** — [`scripts/<script-name>.py`](scripts/<script-name>.py),
+   [`scripts/<script-name>.sh`](scripts/<script-name>.sh), and this `SKILL.md`
+   — immediately, noting what changed and when.
+3. Re-run `scripts/<script-name>.py` (and `scripts/<script-name>.sh`) to verify
+   the fix before replying.
 ```
 
 ---

@@ -14,13 +14,14 @@ open-data recipes below — no MCP server or API keys required.
 default. The deprecated "Parking Vacancy Data (City Dashboard Version)" dataset
 is intentionally excluded.
 
-## Quick reference — bundled script & data sources
+## Quick reference — bundled scripts & data sources
 
-**Preferred approach (L0):** Run the bundled stdlib-only Python script
-[`scripts/hk_parking.py`](scripts/hk_parking.py) whenever `python3` is available
-— it handles bounding-box/Haversine filtering, `-1` no-data normalisation, TD
-vehicle codes & `_D` accessible separation, CSV preamble skipping, `/tmp`
-caching, and polite pacing with zero external dependencies:
+**Preferred approach (L0 → L1):**
+- **L0 (preferred):** Run the bundled stdlib-only Python script
+  [`scripts/hk_parking.py`](scripts/hk_parking.py) whenever `python3` is available
+  — it handles bounding-box/Haversine filtering, `-1` no-data normalisation, TD
+  vehicle codes & `_D` accessible separation, CSV preamble skipping, `/tmp`
+  caching, and polite pacing with zero external dependencies:
 
 ```bash
 python3 scripts/hk_parking.py find-available --lat 22.3193 --lon 114.1694 --radius 1.5 --lang zh_TW
@@ -30,7 +31,15 @@ python3 scripts/hk_parking.py ev-epd --district "Sha Tin"
 python3 scripts/hk_parking.py metered --occupancy --query "Mong Kok" --limit 20
 ```
 
-Fall back to the raw HTTP recipes below only if `python3` cannot run.
+- **L1 (Bash fallback):** If `python3` is unavailable, run
+  [`scripts/hk_parking.sh`](scripts/hk_parking.sh) (`curl`-only):
+
+```bash
+bash scripts/hk_parking.sh hkstp utilization
+bash scripts/hk_parking.sh onestop-vacancy "114.15,22.30,114.19,22.34" privateCar zh_TW
+```
+
+Fall back to the raw HTTP recipes below only if neither script can run.
 
 | Source | Best for | Base URL | Auth |
 |---|---|---|---|
@@ -190,11 +199,13 @@ Try the preferred layer first; escalate only on a matching failure class; first 
 
 ## Self-healing
 
-If `scripts/hk_parking.py` fails because an upstream URL, pilot domain
-(`pilotsmartke.gov.hk`, `nmospiot.gov.hk`), CSDI layer ID, query parameter, or
-JSON/CSV schema changed:
+If `scripts/hk_parking.py` or `scripts/hk_parking.sh` fails because an upstream
+URL, pilot domain (`pilotsmartke.gov.hk`, `nmospiot.gov.hk`), CSDI layer ID,
+query parameter, or JSON/CSV schema changed:
 1. Use `websearch` / `webfetch` to fetch the latest API documentation from the
    official source (data.gov.hk / CSDI / operator portal).
-2. Update **both** [`scripts/hk_parking.py`](scripts/hk_parking.py) and this
-   `SKILL.md` immediately, noting what changed and when.
-3. Re-run `scripts/hk_parking.py` to verify the fix before replying.
+2. Update **all three** — [`scripts/hk_parking.py`](scripts/hk_parking.py),
+   [`scripts/hk_parking.sh`](scripts/hk_parking.sh), and this `SKILL.md` —
+   immediately, noting what changed and when.
+3. Re-run `scripts/hk_parking.py` (and `scripts/hk_parking.sh`) to verify the
+   fix before replying.
