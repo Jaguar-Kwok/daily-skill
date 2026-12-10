@@ -30,8 +30,8 @@ endpoint returned HTTP 200 with `content-type: application/json`.
 **Preferred approach (L0 → L1):**
 - **L0 (preferred):** Run the bundled stdlib-only Python script
   [`scripts/sushiro.py`](scripts/sushiro.py) whenever `python3` is available —
-  it implements the exact URLs, headers, 10-field mapping, 15s `/tmp` cache,
-  and retry backoff with zero external dependencies.
+  it implements the exact URLs, headers, 10-field mapping, and retry backoff
+  with zero external dependencies.
 - **L1 (Bash fallback):** If `python3` is unavailable, run
   [`scripts/sushiro.sh`](scripts/sushiro.sh) (uses `curl` + optional `jq`).
 - Fall back to raw HTTP / `webfetch` / `websearch` only if neither script can run.
@@ -201,10 +201,8 @@ Use it responsibly:
 
 - One store per queue call; never batch-loop over the whole store list (no
   "refresh all queues", no N+1 fan-out).
-- Reuse results already fetched within the last 15 seconds (cache in `/tmp` or
-  the session dir) instead of refetching the same URL unnecessarily.
-- If the user wants live monitoring (排隊監察), recommend checking every 15
-  seconds, and only for the stores they actually care about.
+- If the user wants live monitoring (排隊監察), recommend checking the queue
+  every 15 seconds, and only for the stores they actually care about.
 - Public data only; a login wall means stop, not bypass.
 
 ## Self-healing

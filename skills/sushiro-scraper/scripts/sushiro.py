@@ -1,44 +1,26 @@
 #!/usr/bin/env python3
 """Stdlib-only CLI for Sushiro Hong Kong (SushiPass) public API.
 
-Zero external dependencies. Uses a short 15s /tmp cache.
+Zero external dependencies.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from pathlib import Path
 from typing import Any
 
 BASE_URL = "https://sushipass.sushiro.com.hk/api/2.0"
 USER_AGENT = "sushiro-scraper/1.0 (personal research)"
 TIMEOUT_SEC = 30
-CACHE_TTL_SEC = 15
-CACHE_DIR = Path("/tmp/sushiro_scraper_cache")
 
 
-def _cache_path(url: str) -> Path:
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:24]
-    return CACHE_DIR / f"{digest}.json"
-
-
-def _fetch_json(url: str, use_cache: bool = True) -> Any:
-    cpath = _cache_path(url)
-    if use_cache and cpath.exists():
-        if time.time() - cpath.stat().st_mtime < CACHE_TTL_SEC:
-            try:
-                return json.loads(cpath.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
-                pass
-
+def _fetch_json(url: str) -> Any:
     headers = {
         "Accept": "application/json",
         "User-Agent": USER_AGENT,
@@ -53,10 +35,7 @@ def _fetch_json(url: str, use_cache: bool = True) -> Any:
                 raw = resp.read()
                 if not raw:
                     return {"status": "ok"}
-                data = json.loads(raw.decode("utf-8-sig"))
-                if use_cache:
-                    cpath.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-                return data
+                return json.loads(raw.decode("utf-8-sig"))
         except urllib.error.HTTPError as exc:
             body = ""
             try:
@@ -86,7 +65,7 @@ def cmd_list_stores(args: argparse.Namespace) -> Any:
         }
     )
     url = f"{BASE_URL}/info/storelist?{qs}"
-    data = _fetch_json(url, use_cache=not args.no_cache)
+    data = _fetch_json(url)
     if isinstance(data, dict):
         return data
     if not isinstance(data, list):
@@ -116,7 +95,7 @@ def cmd_list_stores(args: argparse.Namespace) -> Any:
 def cmd_store_queue(args: argparse.Namespace) -> Any:
     qs = urllib.parse.urlencode({"region": args.region, "storeid": args.store_id})
     url = f"{BASE_URL}/remote/groupqueues?{qs}"
-    return _fetch_json(url, use_cache=not args.no_cache)
+    return _fetch_json(url)
 
 
 def main() -> int:
@@ -127,13 +106,11 @@ def main() -> int:
     p_list.add_argument("--lat", type=float, default=22.0, help="Centre latitude (default: 22.0)")
     p_list.add_argument("--lon", type=float, default=114.0, help="Centre longitude (default: 114.0)")
     p_list.add_argument("--region", default="HK", help="Region code (default: HK)")
-    p_list.add_argument("--no-cache", action="store_true", help="Bypass 15s /tmp cache")
     p_list.set_defaults(func=cmd_list_stores)
 
     p_queue = sub.add_parser("store-queue", help="Get live ticket queue for one store ID")
     p_queue.add_argument("store_id", type=int, help="Numeric store ID from list-stores")
     p_queue.add_argument("--region", default="HK", help="Region code (default: HK)")
-    p_queue.add_argument("--no-cache", action="store_true", help="Bypass 15s /tmp cache")
     p_queue.set_defaults(func=cmd_store_queue)
 
     args = parser.parse_args()
