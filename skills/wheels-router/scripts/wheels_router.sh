@@ -38,7 +38,7 @@ case "$cmd" in
   plan)
     origin="${1:-}"
     dest="${2:-}"
-    max_res="${3:-3}"
+    max_res="${3:-5}"
     provider="${4:-wheels}"
     [ -z "$origin" ] || [ -z "$dest" ] && usage
     if [ "$provider" = "transitous" ]; then

@@ -50,7 +50,7 @@ parameters`, which the bundled Python script handles by falling back to
 
 ```bash
 python3 scripts/wheels_router.py search "Yau Tong MTR Exit A2" --hk --limit 3
-python3 scripts/wheels_router.py plan "22.2793,114.1628" "22.3193,114.1694" --max-results 3
+python3 scripts/wheels_router.py plan "22.2793,114.1628" "22.3193,114.1694"
 python3 scripts/wheels_router.py plan "22.2793,114.1628" "22.3193,114.1694" --modes "mtr,bus" --depart-at "2026-12-10T16:00:00Z"
 ```
 
@@ -59,8 +59,8 @@ python3 scripts/wheels_router.py plan "22.2793,114.1628" "22.3193,114.1694" --mo
 
 ```bash
 bash scripts/wheels_router.sh search "Hong Kong Airport" 3
-bash scripts/wheels_router.sh plan "22.2793,114.1628" "22.3193,114.1694" 3 wheels
-bash scripts/wheels_router.sh plan "22.2793,114.1628" "22.3193,114.1694" 3 transitous
+bash scripts/wheels_router.sh plan "22.2793,114.1628" "22.3193,114.1694" 5 wheels
+bash scripts/wheels_router.sh plan "22.2793,114.1628" "22.3193,114.1694" 5 transitous
 ```
 
 | Capability | Preferred (L0) | Fallback (L1) | Auth |
@@ -98,16 +98,16 @@ Headers: Accept: application/json, User-Agent: daily-skill-wheels-router/1.0
 ### 2. Plan a Hong Kong trip (`plan` — Wheels Router primary)
 
 ```
-GET https://engine.justusewheels.com/v1/plan?origin={lat,lon}&destination={lat,lon}&max_results=3
+GET https://engine.justusewheels.com/v1/plan?origin={lat,lon}&destination={lat,lon}&max_results=5
 Headers: Accept: application/json, Accept-Encoding: gzip, User-Agent: daily-skill-wheels-router/1.0
 ```
 Optional query params: `depart_at` (ISO 8601), `arrive_by` (ISO 8601), `modes`
-(comma-separated e.g. `mtr,bus,ferry`), `max_results` (`1`–`5`).
+(comma-separated e.g. `mtr,bus,ferry`), `max_results` (default `5`).
 
 ### 3. Plan a global trip or fallback (`plan` — Transitous)
 
 ```
-GET https://api.transitous.org/api/v5/plan?fromPlace={lat,lon}&toPlace={lat,lon}&detailedTransfers=true&numItineraries=3
+GET https://api.transitous.org/api/v5/plan?fromPlace={lat,lon}&toPlace={lat,lon}&detailedTransfers=true&numItineraries=5
 Headers: Accept: application/json, Accept-Encoding: gzip, User-Agent: daily-skill-wheels-router/1.0
 ```
 Optional query params: `time` (ISO 8601), `arriveBy` (`true` / `false`).
@@ -116,8 +116,9 @@ Optional query params: `time` (ISO 8601), `arriveBy` (`true` / `false`).
 
 ## Return format
 
-- Present 2–3 best route options in human-readable prose and a compact markdown
-  table (raw JSON only if explicitly asked).
+- Always request and present 5 route options (or all returned if fewer than 5
+  exist) in human-readable prose and a compact markdown table (raw JSON only
+  if explicitly asked).
 - For each option show: Total Duration (mins), Transfers, Mode/Route sequence
   (e.g. Walk 4m → MTR TWL Admiralty to Mong Kok 10m → Walk 2m), Departure /
   Arrival time (HKT), and Fare (or note "N/A — Transitous fallback" if

@@ -336,7 +336,7 @@ def main() -> int:
     p_plan.add_argument("--depart-at", help="ISO 8601 departure time (UTC preferred, e.g. 2026-12-10T15:00:00Z)")
     p_plan.add_argument("--arrive-by", help="ISO 8601 arrival deadline (mutually exclusive with --depart-at)")
     p_plan.add_argument("--modes", help="Optional comma-separated modes for Wheels Router (e.g. mtr,bus,ferry)")
-    p_plan.add_argument("--max-results", type=int, default=3, help="Max plans to return (1-5, default: 3)")
+    p_plan.add_argument("--max-results", type=int, default=5, help="Max plans to return (1-5, default: 5)")
     p_plan.add_argument("--provider", choices=["auto", "wheels", "transitous"], default="auto")
     p_plan.set_defaults(func=cmd_plan)
 
