@@ -7,6 +7,7 @@ A collection of practical AI agent skills and standalone chatbot prompts for eve
 | Skill | Description | Guide |
 |---|---|---|
 | [`sushiro-scraper`](skills/sushiro-scraper/SKILL.md) | Check live Sushiro Hong Kong store lists and SushiPass ticket queues directly from the public API. | [繁體中文（香港）](skills/sushiro-scraper/README.md) · [English](skills/sushiro-scraper/README.en.md) |
+| [`hk-parking`](skills/hk-parking/SKILL.md) | Check live Hong Kong car park vacancies, height limits, on-street metered/sensor parking, and public EV chargers from official open data. | [繁體中文（香港）](skills/hk-parking/README.md) · [English](skills/hk-parking/README.en.md) |
 
 ## Installation
 
