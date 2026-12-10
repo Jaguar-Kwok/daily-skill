@@ -27,10 +27,16 @@ endpoint returned HTTP 200 with `content-type: application/json`.
 
 ## Quick reference
 
-| Data (was MCP tool) | Public? | Preferred layer | Fallback order |
+**Preferred approach (L0):** Run the bundled stdlib-only Python script
+[`scripts/sushiro.py`](scripts/sushiro.py) whenever `python3` is available — it
+implements the exact URLs, headers, 10-field mapping, 30s `/tmp` cache, retry
+backoff, and ≥1.2s politeness pacing with zero external dependencies. Fall back
+to raw `curl` / HTTP / `webfetch` only if Python cannot run.
+
+| Data (was MCP tool) | Bundled script command | Public? | Fallback order |
 |---|---|---|---|
-| `list_stores` — stores near a point, closest first, with ticket-issuing status and wait | yes | L0 (direct GET) | L1 → L2 → L4 → L5 |
-| `get_store_queue` — one store's live ticket queue (`storeQueue[0]` = next ticket served) | yes | L0 (direct GET) | L1 → L2 → L4 → L5 |
+| `list_stores` — stores near a point, closest first, with ticket-issuing status and wait | `python3 scripts/sushiro.py list-stores [--lat 22.0 --lon 114.0]` | yes | L0 (script) → L1 (direct GET/curl) → L4 (`webfetch`/`websearch`) → L5 |
+| `get_store_queue` — one store's live ticket queue (`storeQueue[0]` = next ticket served) | `python3 scripts/sushiro.py store-queue <store_id>` | yes | L0 (script) → L1 (direct GET/curl) → L4 (`webfetch`/`websearch`) → L5 |
 
 Both tools hit the same host and API, so they share one ladder and one politeness budget.
 
@@ -208,7 +214,11 @@ per second, serialized — preserve that behavior:
 
 ## Self-healing
 
-If a recipe fails and a fallback rescues it (you used a different URL, header,
-or layer), edit this SKILL.md immediately so the working recipe becomes the
-preferred one — the next invocation should start where the ladder should have
-started. Note what changed and when in the recipe line.
+If `scripts/sushiro.py` fails because the upstream API changed, moved, or
+returned an unexpected schema (e.g. HTTP 404, 401, or changed JSON keys):
+1. Use `websearch` / `webfetch` to fetch the latest SushiPass API documentation
+   or endpoint specification from the source.
+2. Update **both** [`scripts/sushiro.py`](scripts/sushiro.py) and this `SKILL.md`
+   immediately so the script stays accurate for future invocations, noting what
+   changed and when.
+3. Re-run `scripts/sushiro.py` to verify the fix before replying.

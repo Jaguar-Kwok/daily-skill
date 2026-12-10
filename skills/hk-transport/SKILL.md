@@ -43,6 +43,24 @@ for the complete MTR line/station code tables, Light Rail numeric station IDs
 
 ## Quick reference
 
+**Preferred approach (L0):** Run the bundled stdlib-only Python script
+[`scripts/hk_transport.py`](scripts/hk_transport.py) whenever `python3` is
+available — it implements all 6 APIs (including MTR Bus POST, KMB ETA
+deduplication, MTR HTTP-200 error checking, Light Rail `special` route handling,
+24h `/tmp` caching for static route/stop lists, and ≥1s per-host pacing) with
+zero external dependencies:
+
+```bash
+python3 scripts/hk_transport.py mtr ISL ADM
+python3 scripts/hk_transport.py lrt 295
+python3 scripts/hk_transport.py mtr-bus K12 --lang zh
+python3 scripts/hk_transport.py bus-eta ctb 002153 --route 969 --lang zh-hant
+python3 scripts/hk_transport.py route-stops ctb 969 --direction outbound
+python3 scripts/hk_transport.py find-route kmb "Mong Kok"
+```
+
+Fall back to the raw HTTP recipes below only if `python3` cannot run.
+
 | Network / Capability (was MCP tool) | Upstream host | Auth | Preferred layer | Fallback order |
 |---|---|---|---|---|
 | `ctb` / `nlb` stop arrivals (`bus_arrivals`) | `rt.data.gov.hk` (batch GET) | None | L0 (direct GET) | L1 → L2 → L4 → L5 |
@@ -234,4 +252,12 @@ Escalation triggers:
 
 ## Self-healing
 
-If a recipe fails and a fallback discovers a working replacement URL, header, or parameter, update this `SKILL.md` immediately so the next invocation starts with the working recipe, noting what changed and when.
+If `scripts/hk_transport.py` fails because an upstream API changed, moved, or
+drifted from its specification (e.g. HTTP 404, 401, changed JSON keys, or new
+error shapes):
+1. Use `websearch` / `webfetch` to fetch the latest official API specification /
+   data dictionary from data.gov.hk or the operator's portal.
+2. Update **both** [`scripts/hk_transport.py`](scripts/hk_transport.py) and this
+   `SKILL.md` (and `references/catalogues.md` if station/route codes changed)
+   immediately, noting what changed and when.
+3. Re-run `scripts/hk_transport.py` to verify the fix before replying.

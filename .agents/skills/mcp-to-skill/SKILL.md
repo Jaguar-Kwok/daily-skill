@@ -63,32 +63,37 @@ Follow the repository conventions and skeletons in [output-templates.md](./refer
 
 Unless the user asks for `SKILL.md`-only or a different target path, create:
 
-1. **`skills/<skill-name>/SKILL.md`** (required) — must include:
+1. **`skills/<skill-name>/scripts/<script-name>.py`** (required for HTTP/API/CSV/local-data MCPs) — a standalone, **stdlib-only Python 3 CLI** (`argparse`, `urllib.request`, `json`, `csv`, `math`, `time`, `pathlib`, etc. — **zero `pip`/`uv` installs**):
+   - Exposes clean subcommands matching the converted MCP tools/tasks and prints JSON to stdout.
+   - Implements exact URLs, headers, normalization, deduplication, sentinel handling, `/tmp` session caching, retry backoff on 429/5xx, and polite per-host pacing (`>=1–2s`).
+   - Marked executable (`chmod +x` with `#!/usr/bin/env python3`).
+
+2. **`skills/<skill-name>/SKILL.md`** (required) — must include:
    - **Frontmatter:** lowercase hyphenated `name` and a rich, trigger-oriented `description` covering what it does, that no MCP server is required, natural English (and Chinese/local-language if relevant) trigger phrases, and `Generated from <repo>`.
    - **Provenance & upstream header:** source repo, entry file, SDK, generation date, original MCP tool names, upstream base URLs/auth, live probe note, and unofficial notice if applicable.
-   - **Quick reference table:** sources or original tools, public/auth status, preferred layer, fallback order.
+   - **Quick reference table:** instruct the agent to **run the bundled Python script first (L0)** whenever `python3` is available, with example commands, plus fallback order.
    - **Data conventions & gotchas:** every non-obvious rule extracted in Step 2.
-   - **Per-task / per-tool recipes:** inputs (with defaults; ask if required input is missing, never guess silently), exact literal recipe, parsing/field-mapping table, return format, and known errors.
+   - **Per-task / per-tool recipes:** inputs (with defaults; ask if required input is missing, never guess silently), exact literal HTTP recipe (as reference and fallback), parsing/field-mapping table, return format, and known errors.
    - **Return format rules:** human-readable prose + compact markdown table by default (raw JSON only if explicitly asked), plain-text labels (avoid `**bold**` on labels for chat surfaces that print literal asterisks), cap long tables at ~10–15 rows and offer the rest, surface upstream failures transparently.
    - **Multi-layer fallback ladder:**
-     - `L0`: direct request / exact recipe.
-     - `L1`: throwaway stdlib-only script (e.g. Python `urllib.request`, `json`, `csv`, `math`, `time` — no `pip`/`npm` installs), session-cached in `/tmp/`, max 3 retries with backoff on 429/5xx only.
+     - `L0`: bundled stdlib Python script (`python3 scripts/<script-name>.py ...`).
+     - `L1`: direct HTTP / throwaway stdlib script if needed.
      - `L2`: `curl` + `jq` (fallback `python3 -m json.tool`).
-     - `L4`: provider `webfetch` / `websearch` (for relocated endpoints).
+     - `L4`: provider `webfetch` / `websearch` (for relocated endpoints or updated API docs).
      - `L5`: graceful degradation (cached result with age, or precise failure report).
      - Explicit escalation triggers (403/418, 429, 404/DNS, 401, 301/302 login wall, HTML-instead-of-JSON) and "one diagnosis before one retry".
    - **Politeness rules:** pacing between calls to the same host, no N+1 fan-out loops, `/tmp/` session caching, monitoring interval caps (≥30–60s), public data only / never bypass login walls.
-   - **Self-healing rule:** if a fallback finds a moved URL/header/parameter, update `SKILL.md` immediately with what changed and when.
+   - **Self-healing rule:** if the bundled script is outdated or fails due to an upstream API change, fetch the latest API documentation from the source (`websearch`/`webfetch`), update **both** `scripts/<script-name>.py` and `SKILL.md` immediately (noting what changed and when), and re-run the script to verify.
 
-2. **`skills/<skill-name>/README.md` (繁體中文（香港）) & `skills/<skill-name>/README.en.md` (English)** — keep both in sync:
+3. **`skills/<skill-name>/README.md` (繁體中文（香港）) & `skills/<skill-name>/README.en.md` (English)** — keep both in sync:
    - Standalone copy-pasteable chatbot prompt with silent **Step 0 capability self-check** (`CODE-NET` → `CODE` → `FETCH` → `SEARCH` → `NONE` with exact `curl` + browser URL fallback), data conventions, recipes, return format, and politeness.
    - Simple & advanced example prompts.
    - Installation instructions (`npx skills add Jaguar-Kwok/daily-skill --skill <skill-name>` and manual `cp -r`).
    - Upstream caveats and directory layout.
 
-3. **Legal/notice files (conditional):** if the MCP wraps an unofficial/third-party proprietary API (not official open data), add `NOTICE.md`, `DISCLAIMER.md`, and `SECURITY.md` modeled on `skills/sushiro-scraper/`.
+4. **Legal/notice files (conditional):** if the MCP wraps an unofficial/third-party proprietary API (not official open data), add `NOTICE.md`, `DISCLAIMER.md`, and `SECURITY.md` modeled on `skills/sushiro-scraper/`.
 
-4. **Root `README.md`:** add a row for the new skill to the `## Skills` table in [README.md](../../../README.md).
+5. **Root `README.md`:** add a row for the new skill to the `## Skills` table in [README.md](../../../README.md).
 
 ### 6. Verify and clean up
 
