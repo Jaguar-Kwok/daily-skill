@@ -1,6 +1,6 @@
 # daily-skill
 
-A collection of practical AI agent skills and standalone chatbot prompts for everyday life.
+A collection of practical, zero-MCP AI agent skills (with bundled stdlib Python & Bash scripts) for everyday life in Hong Kong.
 
 ## Skills
 
@@ -11,6 +11,14 @@ A collection of practical AI agent skills and standalone chatbot prompts for eve
 | [`hk-transport`](skills/hk-transport/SKILL.md) | Check live Hong Kong public transport arrivals (MTR, Light Rail, MTR Bus, KMB/LWB, Citybus, NLB) and route/stop info from official open data. | [繁體中文（香港）](skills/hk-transport/README.md) · [English](skills/hk-transport/README.en.md) |
 
 ## Installation
+
+### Ask your AI assistant (e.g. Muse, Claude Code, Codex, OpenCode, Cursor)
+
+Send this prompt to your AI assistant to install any (or all) skills from this repo:
+
+```text
+Please install the skills from https://github.com/Jaguar-Kwok/daily-skill (for example `sushiro-scraper`, `hk-parking`, or `hk-transport`) using `npx skills add Jaguar-Kwok/daily-skill --skill <skill-name> -g -y`, or by copying the skill folder under `skills/` into your skills directory.
+```
 
 ### With the `skills` CLI (recommended)
 
