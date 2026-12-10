@@ -25,11 +25,16 @@ is intentionally excluded.
 
 ```bash
 python3 scripts/hk_parking.py find-available --lat 22.3193 --lon 114.1694 --radius 1.5 --lang zh_TW
+python3 scripts/hk_parking.py metered --lat 22.2785 --lon 114.2735 --radius 1.5
 python3 scripts/hk_parking.py hkstp --mode utilization
 python3 scripts/hk_parking.py wkcda
 python3 scripts/hk_parking.py ev-epd --district "Sha Tin"
-python3 scripts/hk_parking.py metered --occupancy --query "Mong Kok" --limit 20
 ```
+
+When searching for parking near a location, check **both** `find-available`
+(multi-storey / off-street car parks) **and** `metered --lat ... --lon ...`
+(on-street metered spaces with live occupancy, especially important in
+industrial estates and street-parking areas where One-Stop has few car parks).
 
 - **L1 (Bash fallback):** If `python3` is unavailable, run
   [`scripts/hk_parking.sh`](scripts/hk_parking.sh) (`curl`-only):

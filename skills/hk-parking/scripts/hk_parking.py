@@ -485,9 +485,68 @@ def cmd_gpa(args: argparse.Namespace) -> Any:
 
 def cmd_csv_spaces(args: argparse.Namespace) -> Any:
     if args.command == "metered":
-        url = f"{TD_BASE}/psiparkingspaces/occupancystatus/occupancystatus.csv" if args.occupancy else f"{TD_BASE}/psiparkingspaces/spaceinfo/parkingspaces.csv"
+        loc_url = f"{TD_BASE}/psiparkingspaces/spaceinfo/parkingspaces.csv"
+        occ_url = f"{TD_BASE}/psiparkingspaces/occupancystatus/occupancystatus.csv"
     else:
-        url = f"{NONMETERED_BASE}/occupancystatus" if args.occupancy else f"{NONMETERED_BASE}/parkingspace"
+        loc_url = f"{NONMETERED_BASE}/parkingspace"
+        occ_url = f"{NONMETERED_BASE}/occupancystatus"
+
+    if args.lat is not None and args.lon is not None:
+        spaces = _get_csv(loc_url, ttl=300, use_cache=not args.no_cache)
+        if isinstance(spaces, dict):
+            return spaces
+        occ_rows = _get_csv(occ_url, ttl=30, use_cache=not args.no_cache)
+        occ_map: dict[str, dict[str, str]] = {}
+        if isinstance(occ_rows, list):
+            for r in occ_rows:
+                sid = r.get("ParkingSpaceId") or r.get("FeatureID")
+                if sid:
+                    occ_map[sid] = r
+        by_group: dict[tuple[str, str, str], dict[str, Any]] = {}
+        for s in spaces:
+            lat = _as_float(s.get("Latitude") or s.get("latitude"))
+            lon = _as_float(s.get("Longitude") or s.get("longitude"))
+            dist = _haversine(args.lat, args.lon, lat, lon)
+            if dist is None or dist > args.radius:
+                continue
+            sid = s.get("ParkingSpaceId") or s.get("FeatureID") or ""
+            o = occ_map.get(sid, {})
+            street = s.get("Street_tc") or s.get("Street") or s.get("RoadName_TC") or s.get("RoadName_EN") or "Unknown"
+            section = s.get("SectionOfStreet_tc") or s.get("SectionOfStreet") or ""
+            vtype = s.get("VehicleType") or s.get("VehicleType_EN") or ""
+            key = (street, section, vtype)
+            grp = by_group.setdefault(
+                key,
+                {
+                    "street": street,
+                    "section": section,
+                    "vehicle_type": vtype,
+                    "distance_km": round(dist, 2),
+                    "total_spaces": 0,
+                    "vacant": 0,
+                    "occupied": 0,
+                    "unknown": 0,
+                    "fee": f"${s.get('PaymentUnit')}/{s.get('TimeUnit')}min" if s.get("PaymentUnit") else None,
+                    "lastupdate": "",
+                },
+            )
+            if round(dist, 2) < grp["distance_km"]:
+                grp["distance_km"] = round(dist, 2)
+            grp["total_spaces"] += 1
+            st = (o.get("OccupancyStatus") or "").upper()
+            if st == "V":
+                grp["vacant"] += 1
+            elif st == "O":
+                grp["occupied"] += 1
+            else:
+                grp["unknown"] += 1
+            ts = o.get("OccupancyDateChanged") or ""
+            if ts > grp["lastupdate"]:
+                grp["lastupdate"] = ts
+        groups = sorted(by_group.values(), key=lambda x: x["distance_km"])
+        return groups[: args.limit]
+
+    url = occ_url if args.occupancy else loc_url
     rows = _get_csv(url, ttl=60, use_cache=not args.no_cache)
     if isinstance(rows, dict):
         return rows
@@ -562,7 +621,10 @@ def main() -> int:
 
     for name in ("metered", "sensor"):
         p_csv = sub.add_parser(name, help=f"On-street {name} spaces or occupancy (CSV)")
-        p_csv.add_argument("--occupancy", action="store_true", help="Fetch live occupancy instead of space locations")
+        p_csv.add_argument("--lat", type=float, help="Centre latitude for spatial search + live occupancy join")
+        p_csv.add_argument("--lon", type=float, help="Centre longitude for spatial search + live occupancy join")
+        p_csv.add_argument("--radius", type=float, default=1.5, help="Search radius in km (default: 1.5)")
+        p_csv.add_argument("--occupancy", action="store_true", help="Fetch live occupancy instead of space locations (non-spatial mode)")
         p_csv.add_argument("--query", help="Case-insensitive substring filter")
         p_csv.add_argument("--limit", type=int, default=50)
         p_csv.add_argument("--no-cache", action="store_true")
