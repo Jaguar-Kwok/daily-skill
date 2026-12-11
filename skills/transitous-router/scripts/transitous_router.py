@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Stdlib-only CLI for Wheels Router (Hong Kong) + Transitous (global) transit
-trip planning and OpenStreetMap Nominatim location search.
+"""Stdlib-only CLI for Transitous (MOTIS 2) public transport trip planning
+and OpenStreetMap Nominatim location search.
 
-Zero external dependencies. Sends gzip-compressed requests with an identifying
-User-Agent, caches Nominatim searches in a per-user temp directory (0o700),
-and automatically falls back from Wheels Router to Transitous if the upstream
-Hong Kong engine returns an error.
+Zero external dependencies. Follows the Transitous API usage policy
+(https://transitous.org/api/):
+- Open-source, non-commercial, light resource usage (< 720 /plan reqs / 24h)
+- Sends gzip-compressed requests with an identifying User-Agent containing
+  application name, client version, and contact URL
+- Uses only the stable production endpoint (https://api.transitous.org/api/v5/plan)
+- Includes attribution to Transitous sources and OpenStreetMap contributors
+- Caches Nominatim geocoding searches in a per-user temp directory (0o700)
 """
 
 from __future__ import annotations
@@ -25,10 +29,13 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-WHEELS_BASE_URL = os.environ.get("WHEELS_BASE_URL", "https://engine.justusewheels.com")
 TRANSITOUS_BASE_URL = os.environ.get("TRANSITOUS_BASE_URL", "https://api.transitous.org")
 NOMINATIM_URL = os.environ.get("NOMINATIM_URL", "https://nominatim.openstreetmap.org/search")
-USER_AGENT = "daily-skill-wheels-router/1.0 (https://github.com/Jaguar-Kwok/daily-skill)"
+USER_AGENT = "daily-skill-transitous-router/1.1 (https://github.com/Jaguar-Kwok/daily-skill)"
+ATTRIBUTION = (
+    "Routing via Transitous (https://transitous.org/sources/); "
+    "map data © OpenStreetMap contributors (ODbL)."
+)
 
 TIMEOUT_SEC = 25
 MAX_RESPONSE_BYTES = 10_000_000
@@ -41,22 +48,33 @@ TRANSITOUS_MODE_MAP = {
     "FERRY": "ferry",
     "AIRPLANE": "air",
     "COACH": "coach",
-    "RAIL": "mtr",
-    "SUBURBAN": "mtr",
-    "HIGHSPEED_RAIL": "mtr",
-    "LONG_DISTANCE": "mtr",
-    "NIGHT_RAIL": "mtr",
-    "REGIONAL_FAST_RAIL": "mtr",
-    "REGIONAL_RAIL": "mtr",
+    "RAIL": "rail",
+    "SUBURBAN": "rail",
+    "HIGHSPEED_RAIL": "rail",
+    "LONG_DISTANCE": "rail",
+    "NIGHT_RAIL": "rail",
+    "REGIONAL_FAST_RAIL": "rail",
+    "REGIONAL_RAIL": "rail",
     "CABLE_CAR": "funicular",
     "FUNICULAR": "funicular",
     "AERIAL_LIFT": "funicular",
 }
 
+FRIENDLY_TO_TRANSITOUS_MODES: dict[str, list[str]] = {
+    "mtr": ["SUBWAY", "RAIL", "SUBURBAN", "REGIONAL_RAIL"],
+    "subway": ["SUBWAY"],
+    "rail": ["RAIL", "SUBURBAN", "REGIONAL_RAIL", "REGIONAL_FAST_RAIL", "LONG_DISTANCE"],
+    "bus": ["BUS", "COACH"],
+    "tram": ["TRAM"],
+    "ferry": ["FERRY"],
+    "funicular": ["FUNICULAR", "CABLE_CAR", "AERIAL_LIFT"],
+    "transit": ["TRANSIT"],
+}
+
 
 def _cache_dir() -> Path:
     uid = os.getuid() if hasattr(os, "getuid") else 0
-    path = Path(tempfile.gettempdir()) / f"wheels_router_cache_{uid}"
+    path = Path(tempfile.gettempdir()) / f"transitous_router_cache_{uid}"
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
     return path
 
@@ -111,24 +129,17 @@ def _detect_hk_transport_skill() -> dict[str, Any]:
     }
 
 
-def _format_wheels_error(err: str) -> str:
-    prefix = "HTTP 400: "
-    if err.startswith(prefix):
-        try:
-            payload = json.loads(err[len(prefix):])
-            code = payload.get("code")
-            details = payload.get("details") or payload.get("message") or ""
-            if code == "INVALID_ORIGIN" and "MOTIS" in str(details):
-                return (
-                    "Wheels Router upstream MOTIS error "
-                    "(INVALID_ORIGIN: MOTIS rejected the request parameters — "
-                    "upstream backend issue, not invalid coordinates)"
-                )
-            if code:
-                return f"Wheels Router error ({code}: {details})"
-        except json.JSONDecodeError:
-            pass
-    return f"Wheels Router unavailable ({err})"
+def _map_modes(modes_csv: str) -> str:
+    out: list[str] = []
+    for raw in modes_csv.split(","):
+        token = raw.strip().lower()
+        if not token:
+            continue
+        mapped = FRIENDLY_TO_TRANSITOUS_MODES.get(token, [token.upper()])
+        for item in mapped:
+            if item not in out:
+                out.append(item)
+    return ",".join(out)
 
 
 def _fetch_json(url: str, ttl: int = 0, use_cache: bool = True) -> tuple[Any, str | None]:
@@ -179,61 +190,6 @@ def _fetch_json(url: str, ttl: int = 0, use_cache: bool = True) -> tuple[Any, st
     return None, "Exhausted retries"
 
 
-def _simplify_wheels(data: Any, max_results: int | None) -> dict[str, Any]:
-    plans_raw = data.get("plans", []) if isinstance(data, dict) else []
-    if max_results:
-        plans_raw = plans_raw[:max_results]
-    plans = []
-    for p in plans_raw:
-        if not isinstance(p, dict):
-            continue
-        legs = []
-        for leg in p.get("legs") or []:
-            if not isinstance(leg, dict):
-                continue
-            ltype = leg.get("type")
-            if ltype == "walk":
-                legs.append({
-                    "type": "walk",
-                    "walk_type": leg.get("walk_type"),
-                    "duration_seconds": leg.get("duration_seconds"),
-                    "distance_meters": leg.get("distance_meters"),
-                    "from": leg.get("from"),
-                    "to": leg.get("to"),
-                })
-            elif ltype == "transit":
-                opts = []
-                for opt in leg.get("route_options") or []:
-                    if not isinstance(opt, dict):
-                        continue
-                    opts.append({
-                        "route_id": opt.get("route_id"),
-                        "route_name": opt.get("route_name"),
-                        "route_short_name": opt.get("route_short_name"),
-                        "headsign": opt.get("headsign"),
-                        "mode": opt.get("mode"),
-                        "duration_seconds": opt.get("duration_seconds"),
-                        "start_time": opt.get("start_time"),
-                        "fare": opt.get("fare"),
-                        "from": opt.get("from"),
-                        "to": opt.get("to"),
-                    })
-                legs.append({"type": "transit", "route_options": opts})
-            elif ltype in ("wait", "station_transfer"):
-                legs.append(leg)
-        plans.append({
-            "duration_seconds": p.get("duration_seconds"),
-            "duration_seconds_min": p.get("duration_seconds_min"),
-            "duration_seconds_max": p.get("duration_seconds_max"),
-            "start_time": p.get("start_time"),
-            "fares_min": p.get("fares_min"),
-            "fares_max": p.get("fares_max"),
-            "currency": p.get("currency"),
-            "legs": legs,
-        })
-    return {"provider": "wheels-router", "plans": plans}
-
-
 def _simplify_transitous(data: Any, max_results: int | None) -> dict[str, Any]:
     itins = data.get("itineraries", []) if isinstance(data, dict) else []
     if max_results:
@@ -269,7 +225,7 @@ def _simplify_transitous(data: Any, max_results: int | None) -> dict[str, Any]:
                         "mode": TRANSITOUS_MODE_MAP.get(mode, mode.lower()),
                         "duration_seconds": leg.get("duration"),
                         "start_time": leg.get("startTime"),
-                        "fare": None,
+                        "end_time": leg.get("endTime"),
                         "from": {"id": frm.get("stopId"), "stop_name": frm.get("name"), "platform": frm.get("track"), "location": {"lat": frm.get("lat"), "lon": frm.get("lon")}},
                         "to": {"id": to.get("stopId"), "stop_name": to.get("name"), "platform": to.get("track"), "location": {"lat": to.get("lat"), "lon": to.get("lon")}},
                     }],
@@ -279,12 +235,13 @@ def _simplify_transitous(data: Any, max_results: int | None) -> dict[str, Any]:
             "start_time": itin.get("startTime"),
             "end_time": itin.get("endTime"),
             "transfers": itin.get("transfers"),
-            "fares_min": None,
-            "fares_max": None,
-            "currency": None,
             "legs": legs,
         })
-    return {"provider": "transitous", "plans": plans}
+    return {
+        "provider": "transitous",
+        "attribution": ATTRIBUTION,
+        "plans": plans,
+    }
 
 
 def cmd_search(args: argparse.Namespace) -> Any:
@@ -324,30 +281,7 @@ def cmd_plan(args: argparse.Namespace) -> Any:
     o_coords = _parse_coords(args.origin)
     d_coords = _parse_coords(args.destination)
     is_hk = bool(o_coords and d_coords and _in_hong_kong(*o_coords) and _in_hong_kong(*d_coords))
-    use_wheels = (args.provider == "wheels") or (args.provider == "auto" and is_hk)
 
-    wheels_err: str | None = None
-    if use_wheels:
-        params: dict[str, str] = {"origin": args.origin, "destination": args.destination}
-        if args.depart_at:
-            params["depart_at"] = args.depart_at
-        if args.arrive_by:
-            params["arrive_by"] = args.arrive_by
-        if args.modes:
-            params["modes"] = args.modes
-        if args.max_results:
-            params["max_results"] = str(args.max_results)
-        url = f"{WHEELS_BASE_URL.rstrip('/')}/v1/plan?{urllib.parse.urlencode(params)}"
-        data, wheels_err = _fetch_json(url, ttl=0, use_cache=False)
-        if not wheels_err and isinstance(data, dict) and "plans" in data:
-            result = _simplify_wheels(data, args.max_results)
-            if is_hk:
-                result["_realtime_eta_skill"] = _detect_hk_transport_skill()
-            return result
-        if args.provider == "wheels":
-            return {"error": f"Wheels Router failed: {wheels_err or data}"}
-
-    # Fallback (or global trip): Transitous
     t_params: dict[str, str] = {
         "fromPlace": args.origin,
         "toPlace": args.destination,
@@ -361,42 +295,46 @@ def cmd_plan(args: argparse.Namespace) -> Any:
         t_params["arriveBy"] = "true"
     if args.max_results:
         t_params["numItineraries"] = str(args.max_results)
+    if args.max_transfers is not None:
+        t_params["maxTransfers"] = str(args.max_transfers)
+    if args.modes:
+        mapped = _map_modes(args.modes)
+        if mapped:
+            t_params["transitModes"] = mapped
+    if args.pedestrian_profile:
+        t_params["pedestrianProfile"] = args.pedestrian_profile.upper()
 
     t_url = f"{TRANSITOUS_BASE_URL.rstrip('/')}/api/v5/plan?{urllib.parse.urlencode(t_params)}"
     t_data, t_err = _fetch_json(t_url, ttl=0, use_cache=False)
     if t_err:
-        out: dict[str, Any] = {"error": f"Transitous failed: {t_err}"}
-        if wheels_err:
-            out["wheels_router_error"] = wheels_err
-        return out
+        return {"error": f"Transitous failed: {t_err}"}
 
     result = _simplify_transitous(t_data, args.max_results)
-    if wheels_err:
-        result["_fallback_reason"] = f"{_format_wheels_error(wheels_err)}; served via Transitous."
     if is_hk:
         result["_realtime_eta_skill"] = _detect_hk_transport_skill()
     return result
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Wheels Router / Transitous Public Transport Planner (stdlib-only)")
+    parser = argparse.ArgumentParser(description="Transitous (MOTIS 2) Public Transport Planner (stdlib-only)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_search = sub.add_parser("search", help="Geocode a place name to lat,lon via Nominatim")
     p_search.add_argument("query", help="Place name or address, e.g. 'Yau Tong MTR Exit A2'")
     p_search.add_argument("--limit", type=int, default=5, help="Max results (1-10, default: 5)")
-    p_search.add_argument("--hk", action="store_true", help="Restrict search to Hong Kong (countrycodes=hk)")
+    p_search.add_argument("--hk", action="store_true", help="Restrict search to Hong Kong bounding box")
     p_search.add_argument("--no-cache", action="store_true")
     p_search.set_defaults(func=cmd_search)
 
-    p_plan = sub.add_parser("plan", help="Plan a public transport trip between origin and destination")
-    p_plan.add_argument("origin", help="Origin as 'lat,lon' or 'stop:ID'")
-    p_plan.add_argument("destination", help="Destination as 'lat,lon' or 'stop:ID'")
-    p_plan.add_argument("--depart-at", help="ISO 8601 departure time (UTC preferred, e.g. 2026-12-10T15:00:00Z)")
+    p_plan = sub.add_parser("plan", help="Plan a public transport trip via Transitous")
+    p_plan.add_argument("origin", help="Origin as 'lat,lon'")
+    p_plan.add_argument("destination", help="Destination as 'lat,lon'")
+    p_plan.add_argument("--depart-at", help="ISO 8601 departure time (UTC preferred, e.g. 2026-12-11T04:00:00Z)")
     p_plan.add_argument("--arrive-by", help="ISO 8601 arrival deadline (mutually exclusive with --depart-at)")
-    p_plan.add_argument("--modes", help="Optional comma-separated modes for Wheels Router (e.g. mtr,bus,ferry)")
+    p_plan.add_argument("--modes", help="Optional comma-separated modes (e.g. mtr,bus,ferry,tram)")
+    p_plan.add_argument("--max-transfers", type=int, help="Optional maximum number of transfers (e.g. 0, 1, 2)")
+    p_plan.add_argument("--pedestrian-profile", choices=["FOOT", "WHEELCHAIR", "foot", "wheelchair"], help="Optional walking profile (FOOT or WHEELCHAIR)")
     p_plan.add_argument("--max-results", type=int, default=5, help="Max plans to return (1-5, default: 5)")
-    p_plan.add_argument("--provider", choices=["auto", "wheels", "transitous"], default="auto")
     p_plan.set_defaults(func=cmd_plan)
 
     args = parser.parse_args()
