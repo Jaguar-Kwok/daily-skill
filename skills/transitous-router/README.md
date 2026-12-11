@@ -2,7 +2,7 @@
 
 語言／Language：繁體中文（香港）｜[English](README.en.md)
 
-教你嘅 AI 助手（Muse、Claude Code、Codex、OpenCode、Cursor 等）從本儲存庫安裝 `transitous-router` skill，直接透過 **Transitous MOTIS 2 API**（`api.transitous.org`）規劃香港及全球多模式交通路線（港鐵、鐵路、巴士、電車、渡輪、步行）並配合 **OpenStreetMap Nominatim** 地點搜尋（無需 API key，亦無需架設 MCP 伺服器）。AI 會記住你偏好「較少轉車」定「較短車程」（如未曾設定，會提供 3 個模擬情境畀你揀再跟進額外要求），並建議連同本儲存庫嘅 [`hk-transport`](../hk-transport/README.md) skill 一齊安裝，搵出最佳路線後自動以香港官方實時到站數據更新出發及預計到達時間。
+教你嘅 AI 助手（Muse、Claude Code、Codex、OpenCode、Cursor 等）從本儲存庫安裝 `transitous-router` skill，直接透過 **Transitous MOTIS 2 API**（`api.transitous.org`）規劃香港及全球多模式交通路線（港鐵、鐵路、巴士、電車、渡輪、步行）並配合 **OpenStreetMap Nominatim** 地點搜尋（無需 API key，亦無需架設 MCP 伺服器）。安裝／更新時 AI 會透過 3 組模擬情境（每組 3 個選項）加額外要求了解你嘅出行習慣並寫入記憶；日後查路線時只會簡潔推薦 1 條最佳路線（提示有備選路線可查），並建議連同 [`hk-transport`](../hk-transport/README.md) 一齊安裝，顯示首程下 3 班車實時到站時間及更新預計到達時間。
 
 ## 一句叫 AI 幫你裝 Skill（Prompt）
 
@@ -13,7 +13,7 @@
 ```text
 請幫我從 GitHub 儲存庫 https://github.com/Jaguar-Kwok/daily-skill 同時安裝 transitous-router（位置：skills/transitous-router/）及 hk-transport（位置：skills/hk-transport/）兩個 skill。
 如果可以執行指令，請優先用 `npx skills add Jaguar-Kwok/daily-skill --skill transitous-router --skill hk-transport -g -y` 安裝；如果無法使用 npx，請直接讀取或複製該兩個目錄內的 SKILL.md 及 scripts/ 到你的 skills 目錄。
-安裝完成後話我知，之後我問你點樣搭車、交通路線或轉車規劃時，請優先用 transitous-router 規劃 5 條路線，按我嘅轉車／車程偏好揀出最佳路線，再自動用 hk-transport 更新最佳路線嘅實時到站及預計到達時間。
+安裝或更新完成後，請立即按照 transitous-router 嘅指引，用 3 組模擬情境（每組 3 個選項）同問我有無額外要求，綜合寫入記憶；日後查路線時唔好再問偏好，只推薦 1 條最佳路線（提示有備選路線）、用 hk-transport 顯示首程下 3 班車同更新預計到達時間，保持簡潔唔好堆砌過多交通資訊。
 ```
 
 ## 示例 prompts（裝好之後可以直接問）
@@ -69,8 +69,8 @@ cp -r skills/transitous-router skills/hk-transport ~/.agents/skills/
 - **開源及非商業用途**：Transitous 由社群義工免費提供，**僅限開源及非商業用途**（不可用於商業服務）。
 - **輕量使用及識別標頭**：內置腳本只存取正式端點 `https://api.transitous.org/api/v5/plan`（絕不存取 staging 或內部 MOTIS 節點），並自動附帶 `gzip` 壓縮及含應用程式名稱、版本及聯絡網址嘅 `User-Agent`；請避免大量或輪詢請求（保持遠低於每 24 小時 720 次 `/plan` 請求）。
 - **資料來源標註（Attribution）**：路線資料來自 [Transitous 資料來源](https://transitous.org/sources/)；地圖及地點搜尋資料 `© OpenStreetMap contributors`（ODbL）。如覺得服務幫到手，歡迎支持 [Transitous 捐款頁面](https://transitous.org/donate/)。
-- **實時到站時間**：Transitous 路線基於靜態 GTFS 時間表（亦不含車費資料）；如已同時安裝 [`hk-transport`](../hk-transport/README.md)，AI 會自動為最佳路線查詢香港官方實時到站時間並更新預計到達時間；若未安裝 `hk-transport`，AI 會主動提醒你將缺少實時到站數據。
-- **個人化路線偏好**：AI 會先檢查記憶中有冇記錄你對「轉車次數 vs 乘車時間」嘅偏好；如未曾回答，會提供 3 組模擬情境（每組 3 個選項）並喺最後跟進你嘅明確要求（例如步行距離、偏好／避開交通工具、無障礙路線等），綜合後將你嘅出行習慣寫入記憶。
+- **實時到站時間**：Transitous 路線基於靜態 GTFS 時間表（亦不含車費資料）；如已同時安裝 [`hk-transport`](../hk-transport/README.md)，AI 會為最佳路線嘅首程顯示下 3 班車實時時間並更新預計到達時間；若未安裝 `hk-transport`，AI 會簡短提醒你將缺少實時到站數據。
+- **個人化路線偏好（僅於安裝／更新時設定）**：AI 只會喺安裝或更新 skill 時透過 3 組模擬情境（每組 3 個選項）加最後跟進明確要求，綜合寫入你嘅出行習慣記憶；日常查路線時唔會再追問，只會直接推薦 1 條最佳路線並提示有備選路線，避免過多交通資訊造成干擾。
 - 程式碼及文件以 [MIT 許可證](../../LICENSE) 提供。
 
 ## 目錄結構

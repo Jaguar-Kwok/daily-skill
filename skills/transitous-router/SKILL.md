@@ -83,79 +83,71 @@ bash scripts/transitous_router.sh plan "22.2793,114.1628" "22.3193,114.1694" 5
 - **Always geocode first** when the user gives place names instead of coordinates.
 - **Fares:** Transitous does not provide fare data; do not invent fares.
 
-## User preference check (Memory + 3 simulated scenarios)
+## User preference setup (Installation / Update ONLY)
 
-Before selecting the **best / recommended route** from the 5 planned options:
-
-1. **Check memory / user profile / conversation history** for the user's saved
-   transit preference — specifically whether they prefer **more transfers for
-   shorter riding/total time** or **fewer transfers even with longer riding
-   time**, plus any extra requirements (max walking time, avoided modes,
-   step-free/wheelchair access, etc.).
-2. **If the user HAS already stated preferences in memory:**
-   - Apply them automatically when calling `transitous_router.py` (e.g.
-     `--max-transfers`, `--modes`, `--pedestrian-profile WHEELCHAIR`) and when
-     ranking the 5 routes to pick the best option.
-   - Briefly mention that the pick reflects their saved preference (e.g.
-     `按你偏好較少轉車…` / `Based on your preference for fewer transfers…`).
-3. **If the user has NEVER answered** (no preference recorded in memory):
-   - Still answer their current route query with the 5 planned routes.
-   - Then ask them to calibrate their routing preference by presenting **3 sets
-     of simulated scenarios, each with 3 answer choices (A / B / C)** spanning
-     fewer transfers (longer riding time) ↔ balanced ↔ more transfers (shorter
-     riding time), in the user's language:
-     - **Scenario 1 (Medium commute — 0 vs 1 vs 2 transfers):**
-       - Option A: 0 transfers, 48 mins total (single direct bus, sit all the way)
-       - Option B: 1 transfer, 36 mins total (MTR with 1 interchange — balanced)
-       - Option C: 2 transfers, 28 mins total (MTR + bus + MTR, fastest)
-     - **Scenario 2 (City trip — walking vs transfers vs speed):**
-       - Option A: 0 transfers, 12 min walk + 28 min direct train (40 mins total)
-       - Option B: 1 transfer, 5 min walk + 27 min train/bus (32 mins total)
-       - Option C: 2 transfers, 2 min walk + 24 min bus/MTR/bus (26 mins total)
-     - **Scenario 3 (Longer suburban / airport trip — direct vs express transfer vs fastest):**
-       - Option A: 0 transfers, 75 mins total (direct bus/coach, zero transfer hassle)
-       - Option B: 1 transfer, 55 mins total (MTR + express/bus, saves 20 mins)
-       - Option C: 2 transfers, 45 mins total (bus + MTR + express rail, saves 30 mins)
-   - **Follow up at the end** by asking if they have any **explicit
-     requirements** — e.g. maximum walking time/distance, preferred or avoided
-     transport modes (MTR / bus / tram / ferry), maximum transfers
-     (`--max-transfers`), or step-free / wheelchair-accessible routing
-     (`--pedestrian-profile WHEELCHAIR`).
-   - **Combine their 3 scenario answers with their explicit requirements** into
-     a concise transit-behaviour summary (e.g. transfer tolerance, time-saving
-     threshold per transfer, walking tolerance, mode preferences, accessibility)
-     and **write that user behaviour to memory** so all future trip plans apply
-     it automatically without asking again.
+- **When to ask:** Run this preference calibration **ONLY during skill
+  installation or update** (or if the user explicitly asks to configure/update
+  their transit preferences). **NEVER interrupt a normal route query** with
+  this questionnaire.
+- **During installation / update:** Check memory / user profile first. If the
+  user has never answered, present **3 sets of simulated scenarios, each with
+  3 answer choices (A / B / C)** spanning fewer transfers (longer riding time)
+  ↔ balanced ↔ more transfers (shorter riding time), in the user's language:
+  - **Scenario 1 (Medium commute — 0 vs 1 vs 2 transfers):**
+    - Option A: 0 transfers, 48 mins total (single direct bus, sit all the way)
+    - Option B: 1 transfer, 36 mins total (MTR with 1 interchange — balanced)
+    - Option C: 2 transfers, 28 mins total (MTR + bus + MTR, fastest)
+  - **Scenario 2 (City trip — walking vs transfers vs speed):**
+    - Option A: 0 transfers, 12 min walk + 28 min direct train (40 mins total)
+    - Option B: 1 transfer, 5 min walk + 27 min train/bus (32 mins total)
+    - Option C: 2 transfers, 2 min walk + 24 min bus/MTR/bus (26 mins total)
+  - **Scenario 3 (Longer suburban / airport trip — direct vs express transfer vs fastest):**
+    - Option A: 0 transfers, 75 mins total (direct bus/coach, zero transfer hassle)
+    - Option B: 1 transfer, 55 mins total (MTR + express/bus, saves 20 mins)
+    - Option C: 2 transfers, 45 mins total (bus + MTR + express rail, saves 30 mins)
+- **Follow up at the end** by asking if they have any **explicit
+  requirements** — e.g. maximum walking time/distance, preferred or avoided
+  transport modes (MTR / bus / tram / ferry), maximum transfers
+  (`--max-transfers`), or step-free / wheelchair-accessible routing
+  (`--pedestrian-profile WHEELCHAIR`).
+- **Combine their 3 scenario answers with their explicit requirements** into a
+  concise transit-behaviour summary (transfer tolerance, time-saving threshold
+  per transfer, walking tolerance, mode preferences, accessibility) and **write
+  that user behaviour to memory**.
+- **During a route query:** Silently check memory and apply any saved
+  preferences (e.g. `--max-transfers`, `--modes`, `--pedestrian-profile`) when
+  selecting the best route from the 5 candidates. If no preference is saved in
+  memory, use sensible balanced defaults and answer the query directly without
+  asking the questionnaire.
 
 ## Real-time arrival update (companion `hk-transport` skill)
 
 Transitous plans trips from **static GTFS timetables**, not live GPS /
 real-time ETAs. For **Hong Kong trips departing now (or within ~60 minutes)**,
-always follow this post-planning step after finding the 5 routes and
-identifying the **best / recommended route**:
+always follow this post-planning step after selecting the **single best route**:
 
 1. **Check whether `hk-transport` is installed** — check your active skills list
    and the `_realtime_eta_skill` object returned by `scripts/transitous_router.py`
    (which checks sibling/standard skill paths for `hk-transport/SKILL.md`).
 2. **If `hk-transport` IS installed:**
-   - Query live next-departure ETAs for the best route's boarding transit leg(s)
-     using `hk-transport` (supports MTR heavy rail, Light Rail, MTR Bus,
-     KMB/LWB, Citybus, and NLB — e.g. `python3 <hk_transport_script> mtr <LINE> <STA>`,
+   - Query live ETAs for the **first transit leg** of the best route using
+     `hk-transport` (supports MTR heavy rail, Light Rail, MTR Bus, KMB/LWB,
+     Citybus, and NLB — e.g. `python3 <hk_transport_script> mtr <LINE> <STA>`,
      `lrt <STATION_ID>`, `mtr-bus <ROUTE>`, or `bus-eta <kmb|ctb|nlb> <STOP_ID> --route <ROUTE>`).
-   - **Update the best route's departure time and estimated arrival time** using
-     the live ETA (shift the scheduled arrival time by the live wait/delay
-     difference from the scheduled boarding time, and clearly label the updated
-     time as live-ETA-adjusted vs GTFS schedule).
-   - If the best route's boarding leg uses a mode not covered by `hk-transport`
-     (e.g. tram, green minibus, ferry), or the trip is scheduled far in the
-     future / outside Hong Kong, skip the live lookup and note that times are
+   - **Show the next 3 departures** (下 3 班車 / next 3 trains or buses) for
+     that first transit leg — e.g. clock time & minutes away — so the user can
+     plan which departure to catch to start their journey, and **update the
+     best route's estimated arrival time** based on the soonest catchable
+     departure (accounting for the initial walk time).
+   - If the first transit leg uses a mode not covered by `hk-transport` (e.g.
+     tram, green minibus, ferry), or the trip is scheduled far in the future /
+     outside Hong Kong, skip the live lookup and note that times are
      timetable-based.
 3. **If `hk-transport` is NOT installed alongside `transitous-router`:**
-   - Still present all 5 planned routes (noting they are static GTFS schedule
-     estimates).
-   - **Explicitly remind the user** that `hk-transport` is not installed, so
-     they will **miss real-time arrival/departure data** (即時到站時間), and
-     provide the install command so they can pair both skills:
+   - Still present the best route (noting it is based on static GTFS schedules).
+   - **Briefly remind the user** that `hk-transport` is not installed, so they
+     will **miss real-time arrival/departure data** (即時到站時間), and provide
+     the install command:
      `npx skills add Jaguar-Kwok/daily-skill --skill hk-transport -g -y`
 
 ---
@@ -184,25 +176,31 @@ Optional query params: `time` (ISO 8601), `arriveBy` (`true` / `false`),
 
 ## Return format
 
-- Always request and present 5 route options (or all returned if fewer than 5
-  exist) in human-readable prose and a compact markdown table (raw JSON only
-  if explicitly asked).
-- For each option show: Total Duration (mins), Transfers, Mode/Route sequence
-  (e.g. Walk 4m → MTR TWL Admiralty to Mong Kok 10m → Walk 2m), and Departure /
-  Arrival time (local time, e.g. HKT).
-- Highlight the best route (aligned with the user's saved transfer-vs-time
-  preference if known) and, for current Hong Kong trips, either:
-  - show its **live-ETA-updated departure and arrival time** fetched via
-    `hk-transport`, OR
-  - remind the user to install `hk-transport` alongside `transitous-router` if it is
-    missing so they don't miss real-time arrival data.
-- If the user's transfer-vs-riding-time preference is not yet in memory, append
-  the **3 sets of simulated scenarios (3 choices each)** and follow up for any
-  explicit requirements, then combine both and write the user's transit
-  behaviour to memory once they reply.
+- **Do not overflow the user with traffic information.** Keep the reply crisp,
+  concise, and easy to scan.
+- Internally fetch 5 candidates (`--max-results 5`) so you can pick the best
+  match against the user's saved preferences, then **propose ONLY the single
+  best route** (raw JSON or full multi-route tables only if the user explicitly
+  asks).
+- For the proposed best route, show concisely:
+  - Route sequence (e.g. Walk 4m → MTR TWL Admiralty to Mong Kok 10m → Walk 2m),
+    Transfers, Total Duration, and Departure / Estimated Arrival time (local
+    time, e.g. HKT).
+  - For current Hong Kong trips:
+    - If `hk-transport` is installed: show the **next 3 departures** (下 3 班車)
+      for the **first transit leg** so the user can decide which one to catch,
+      and update the estimated arrival time using the live ETA.
+    - If `hk-transport` is missing: briefly remind the user to install
+      `hk-transport` alongside `transitous-router` so they don't miss real-time
+      arrival data.
+- Add a brief one-line reminder that **alternative routes are available** if
+  they want to see other options (e.g. `如需其他備選路線可以話我知。` /
+  `Let me know if you'd like to see alternative routes.`).
+- Do **not** ask the 3-scenario preference questionnaire during a route query
+  (only during installation/update or when explicitly requested).
 - Include a brief attribution line:
   `Data: Transitous (https://transitous.org/sources/) & © OpenStreetMap contributors`
-- Formatting: write labels as plain text (e.g. 最快路線： / Fastest route:) —
+- Formatting: write labels as plain text (e.g. 最佳路線： / Best route:) —
   never use markdown bold (`**bold**`); many chat surfaces print asterisks
   literally.
 
