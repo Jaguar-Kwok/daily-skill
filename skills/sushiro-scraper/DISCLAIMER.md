@@ -73,7 +73,7 @@ applicable law or the owner's terms.
 ### 7. Takedown
 
 If you are the API owner or a rights holder and object to anything in this
-repository, email **jaguarkwokhk@gmail.com**. The maintainers will respond in
+repository, email **<jaguarkwokhk@gmail.com>**. The maintainers will respond in
 good faith and may remove or amend the content in question.
 
 ## 香港中文
@@ -134,4 +134,4 @@ good faith and may remove or amend the content in question.
 ### 7. 下架（Takedown）
 
 如你是 API 擁有人或權利人，對本儲存庫的任何內容有異議，請電郵
-**jaguarkwokhk@gmail.com**。維護者會真誠回應，並可能移除或修訂相關內容。
+**<jaguarkwokhk@gmail.com>**。維護者會真誠回應，並可能移除或修訂相關內容。

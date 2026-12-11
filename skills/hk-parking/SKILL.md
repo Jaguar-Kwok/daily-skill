@@ -17,6 +17,7 @@ is intentionally excluded.
 ## Quick reference — bundled scripts & data sources
 
 **Preferred approach (L0 → L1):**
+
 - **L0 (preferred):** Run the bundled stdlib-only Python script
   [`scripts/hk_parking.py`](scripts/hk_parking.py) whenever `python3` is available
   — it handles bounding-box/Haversine filtering, `-1` no-data normalisation, TD
@@ -89,46 +90,61 @@ All endpoints use plain `GET` with `Accept: application/json, text/csv, */*` and
 1. Geocode the user's location to WGS84 `(latitude, longitude)` (ask only if ambiguous). Default radius: `2.0 km`, default vehicle type: `privateCar`.
 2. Compute `extent = leftLon,bottomLat,rightLon,topLat`.
 3. Fetch DPO One-Stop info + vacancy (add `lang=zh_TW` for Traditional Chinese, `zh_CN` for Simplified Chinese, or `en_US` for English):
+
    ```
    GET https://api.data.gov.hk/v1/carpark-info-vacancy?data=info&extent={extent}&lang={lang}
    GET https://api.data.gov.hk/v1/carpark-info-vacancy?data=vacancy&vehicleTypes=privateCar&extent={extent}&lang={lang}
    ```
+
 4. Optionally enrich with regional/cross-source feeds if relevant to the area:
    - **Kowloon East (EKEO):**
+
      ```
      GET https://sps-opendata.pilotsmartke.gov.hk/rest/getCarparkInfos?vehicleTypes=privateCar&extent={extent}
      GET https://sps-opendata.pilotsmartke.gov.hk/rest/getCarparkVacancies?vehicleTypes=privateCar&extent={extent}&lang=en_US
      ```
+
      Note: EKEO `coordinates` is `[longitude, latitude]`.
    - **West Kowloon (WKCDA):**
+
      ```
      GET https://openapi.westkowloon.hk/datagovhk/carpark
      ```
+
    - **Science Park (HKSTP — no coordinates, fetch directly when user asks about Science Park / Pak Shek Kok):**
+
      ```
      GET https://opendata.hkstp.org/carpark/v1/utilization
      ```
+
      (Or `/vacancy` for non-EV only, `/ev-vacancy` for EV only.)
    - **Transport Department (all parks — large payload, only fetch if needed):**
+
      ```
      GET https://resource.data.one.gov.hk/td/carpark/basic_info_all.json
      GET https://resource.data.one.gov.hk/td/carpark/vacancy_all.json
      ```
+
 5. Join info and vacancy by `park_Id` (One-Stop) / `_id` (EKEO) / `park_id` (TD), skip `CLOSED` parks and negative (`-1`) vacancies, filter by Haversine distance `<= radius_km` (and `vacancyEV > 0` / `vacancyDIS > 0` if requested), and sort by availability (descending) or distance (ascending) according to what the user asked.
 
 ### 2. Look up one car park by ID
 
 - **One-Stop:**
+
   ```
   GET https://api.data.gov.hk/v1/carpark-info-vacancy?data=info&carparkIds={id}&lang={lang}
   GET https://api.data.gov.hk/v1/carpark-info-vacancy?data=vacancy&carparkIds={id}&lang={lang}
   ```
+
 - **EKEO:**
+
   ```
   GET https://sps-opendata.pilotsmartke.gov.hk/rest/getCarparkInfo?carparkId={id}&lang={lang}
   GET https://sps-opendata.pilotsmartke.gov.hk/rest/getCarparkVacancy?carparkId={id}&lang={lang}
   ```
+
 - **TD (e.g. `tdcp2`):**
+
   ```
   GET https://resource.data.one.gov.hk/td/carpark/basic_info_{id}.json
   GET https://resource.data.one.gov.hk/td/carpark/vacancy_{id}.json
@@ -137,21 +153,29 @@ All endpoints use plain `GET` with `Accept: application/json, text/csv, */*` and
 ### 3. On-street metered & sensor-equipped parking (CSV)
 
 - **Metered spaces (locations):**
+
   ```
   GET https://resource.data.one.gov.hk/td/psiparkingspaces/spaceinfo/parkingspaces.csv
   ```
+
 - **Metered occupancy (live):**
+
   ```
   GET https://resource.data.one.gov.hk/td/psiparkingspaces/occupancystatus/occupancystatus.csv
   ```
+
 - **Non-metered sensor spaces (locations):**
+
   ```
   GET https://data.nmospiot.gov.hk/api/pvds/Download/parkingspace
   ```
+
 - **Non-metered sensor occupancy (live):**
+
   ```
   GET https://data.nmospiot.gov.hk/api/pvds/Download/occupancystatus
   ```
+
 These CSVs are large — download to `/tmp/` once per session and filter in Python by coordinates/street name rather than printing raw rows.
 
 ### 4. Government car park static inventory (GPA)
@@ -159,21 +183,26 @@ These CSVs are large — download to `/tmp/` once per session and filter in Pyth
 ```
 GET https://www.gpa.gov.hk/doc/psi/ds/psi-t-cp_{ENG|TC|SC}.json
 ```
+
 Static inventory only (no live vacancy). Parse with `json.loads(..., strict=False)`.
 
 ### 5. Public EV chargers (EPD via CSDI & CLP)
 
 - **EPD via CSDI ArcGIS REST (recommended, filterable by English district):**
+
   ```
   GET https://portal.csdi.gov.hk/server/rest/services/common/epd_rcd_1631080339740_69941/FeatureServer/0/query?f=json&where=1%3D1&outFields=*&returnGeometry=false&resultRecordCount=100&resultOffset=0
   ```
+
   - District filter: set `where=NAME_OF_DISTRICT_COUNCIL_DISTRICT_EN LIKE '%{district}%'` (replace `&` with ` and `, e.g. `Central and Western`; keep letters and spaces only).
   - Set `f=geojson&returnGeometry=true` if coordinates/geometry are needed.
   - If `exceededTransferLimit: true`, page with `resultOffset`.
 - **CLP public EV chargers (live availability):**
+
   ```
   GET https://api.clp.com.hk/evcharger/list
   ```
+
   Note: CLP's endpoint sometimes returns `HTTP 403` from certain networks. If it fails with 403, surface that clearly and fall back to EPD/CSDI or One-Stop `vacancyEV` counts.
 
 ---
@@ -207,6 +236,7 @@ Try the preferred layer first; escalate only on a matching failure class; first 
 If `scripts/hk_parking.py` or `scripts/hk_parking.sh` fails because an upstream
 URL, pilot domain (`pilotsmartke.gov.hk`, `nmospiot.gov.hk`), CSDI layer ID,
 query parameter, or JSON/CSV schema changed:
+
 1. Use `websearch` / `webfetch` to fetch the latest API documentation from the
    official source (data.gov.hk / CSDI / operator portal).
 2. Update **all three** — [`scripts/hk_parking.py`](scripts/hk_parking.py),

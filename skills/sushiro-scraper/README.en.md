@@ -93,7 +93,7 @@ This is an **unofficial** educational/research project — not affiliated with, 
 
 - Code and docs are released under the [MIT licence](../../LICENSE); the API data itself belongs to its owner — see [NOTICE.md](NOTICE.md).
 - Educational and research use only. You are responsible for complying with applicable laws and the API owner's terms — see [DISCLAIMER.md](DISCLAIMER.md) (acceptable-use rules: no unauthorized access, abuse, excessive traffic, scraping fan-out, or circumvention of security controls).
-- Security or takedown concerns: [SECURITY.md](SECURITY.md) / jaguarkwokhk@gmail.com.
+- Security or takedown concerns: [SECURITY.md](SECURITY.md) / <jaguarkwokhk@gmail.com>.
 
 ## Directory layout
 

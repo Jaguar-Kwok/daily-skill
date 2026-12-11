@@ -28,6 +28,7 @@ endpoint returned HTTP 200 with `content-type: application/json`.
 ## Quick reference
 
 **Preferred approach (L0 → L1):**
+
 - **L0 (preferred):** Run the bundled stdlib-only Python script
   [`scripts/sushiro.py`](scripts/sushiro.py) whenever `python3` is available —
   it implements the exact URLs, headers, 10-field mapping, and retry backoff
@@ -141,6 +142,7 @@ the user names a few stores, query only those stores.
 (with backoff on 429/5xx), L2 curl+jq, L4 webfetch/websearch, L5 report.
 
 **Parsing:** return the payload as-is:
+
 - `storeQueue`: upcoming ticket numbers — FIRST element = ticket served next
 - `boothQueue` / `counterQueue` and reservation variants: same queue by ticket type
 - empty arrays = nobody waiting
@@ -210,6 +212,7 @@ Use it responsibly:
 If `scripts/sushiro.py` or `scripts/sushiro.sh` fails because the upstream API
 changed, moved, or returned an unexpected schema (e.g. HTTP 404, 401, or
 changed JSON keys):
+
 1. Use `websearch` / `webfetch` to fetch the latest SushiPass API documentation
    or endpoint specification from the source.
 2. Update **all three** — [`scripts/sushiro.py`](scripts/sushiro.py),

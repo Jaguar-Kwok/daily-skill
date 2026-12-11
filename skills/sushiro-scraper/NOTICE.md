@@ -20,7 +20,7 @@ this repository. It grants no rights over that data, and nothing in this
 repository should be read as a claim of any right or licence in it.
 
 Concerns, takedown requests or rights-holder questions:
-**jaguarkwokhk@gmail.com** or the repository's issue tracker. See also
+**<jaguarkwokhk@gmail.com>** or the repository's issue tracker. See also
 [DISCLAIMER.md](DISCLAIMER.md) and [SECURITY.md](SECURITY.md).
 
 ## 香港中文
@@ -37,5 +37,5 @@ Concerns, takedown requests or rights-holder questions:
 MIT 許可證只適用於本專案的程式碼及文件，並不授予任何有關該等資料的權利；本
 專案的任何內容亦不應被理解為對該等資料主張任何權利或許可。
 
-如有疑慮、下架要求或權利人查詢：**jaguarkwokhk@gmail.com** 或本專案的 issue
+如有疑慮、下架要求或權利人查詢：**<jaguarkwokhk@gmail.com>** 或本專案的 issue
 tracker。另請參閱 [DISCLAIMER.md](DISCLAIMER.md) 及 [SECURITY.md](SECURITY.md)。

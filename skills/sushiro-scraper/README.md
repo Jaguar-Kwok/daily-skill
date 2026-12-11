@@ -93,7 +93,7 @@ cp -r skills/sushiro-scraper ~/.agents/skills/
 
 - 程式碼及文件以 [MIT 許可證](../../LICENSE) 提供，API 資料權利屬於其擁有人（詳見 [NOTICE.md](NOTICE.md)）。
 - 僅供教育及研究用途。使用者須自行遵守適用法律及 API 擁有人嘅服務條款（詳見 [DISCLAIMER.md](DISCLAIMER.md)：切勿未經授權存取、濫用、過量請求、大量散發抓取或繞過安全管制）。
-- 安全或下架事宜：[SECURITY.md](SECURITY.md) ／ jaguarkwokhk@gmail.com。
+- 安全或下架事宜：[SECURITY.md](SECURITY.md) ／ <jaguarkwokhk@gmail.com>。
 
 ## 目錄結構
 

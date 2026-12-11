@@ -11,7 +11,7 @@ the maintainers to help access, test or attack the upstream system will be
 ignored.
 
 **Reporting:** please report security problems in this repository privately
-to **jaguarkwokhk@gmail.com**. Do not open public issues for security
+to **<jaguarkwokhk@gmail.com>**. Do not open public issues for security
 problems. Response is best-effort; there is no guaranteed timeline.
 
 **Secrets:** this project needs no credentials and should contain none. If
@@ -27,7 +27,7 @@ privately and do not publicise it.
 不要在此報告。任何要求維護者協助存取、測試或攻擊上游系統的訊息，一律不予
 處理。
 
-**報告方式：** 如發現本儲存庫的安全問題，請以電郵 **jaguarkwokhk@gmail.com**
+**報告方式：** 如發現本儲存庫的安全問題，請以電郵 **<jaguarkwokhk@gmail.com>**
 私下報告，不要在公開 issue 提出。回應屬盡力而為，並無保證時限。
 
 **機密資料：** 本專案無需任何金鑰或憑證，內容亦不應包含任何機密。如你在儲存
