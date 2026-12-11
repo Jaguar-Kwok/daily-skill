@@ -2,7 +2,7 @@
 
 Language／語言：English｜[繁體中文（香港）](README.md)
 
-Teach your AI assistant (Muse, Claude Code, Codex, OpenCode, Cursor, …) to install the `wheels-router` skill from this repository and plan multi-modal public transport trips in Hong Kong (MTR, bus, minibus, tram, ferry, walking — with fares and interchange discounts) via the **Wheels Router API** (`engine.justusewheels.com`), with automatic **Transitous** fallback for global coverage or upstream outages and **OpenStreetMap Nominatim** geocoding (no API keys, no MCP server required).
+Teach your AI assistant (Muse, Claude Code, Codex, OpenCode, Cursor, …) to install the `wheels-router` skill from this repository and plan multi-modal public transport trips in Hong Kong (MTR, bus, minibus, tram, ferry, walking — with fares and interchange discounts) via the **Wheels Router API** (`engine.justusewheels.com`), with automatic **Transitous** fallback for global coverage or upstream outages and **OpenStreetMap Nominatim** geocoding (no API keys, no MCP server required). Pair it with the companion [`hk-transport`](../hk-transport/README.en.md) skill so your AI automatically updates the best route's departure and arrival times with official real-time Hong Kong transit ETAs.
 
 ## Prompt to Install the Skill
 
@@ -11,9 +11,9 @@ Copy the prompt below and send it to your AI assistant (e.g. **Muse**, Claude Co
 ### English prompt
 
 ```text
-Please install the `wheels-router` skill from the GitHub repository https://github.com/Jaguar-Kwok/daily-skill (located at `skills/wheels-router/`).
-If you can run commands, install it with `npx skills add Jaguar-Kwok/daily-skill --skill wheels-router -g -y`; otherwise, fetch or copy `SKILL.md` and `scripts/wheels_router.py` (fallback: `scripts/wheels_router.sh`) from that directory into your skills folder.
-Let me know once it's installed, and whenever I ask how to get somewhere by public transport or want a transit route plan, prefer running the bundled Python script in that skill.
+Please install both the `wheels-router` (`skills/wheels-router/`) and `hk-transport` (`skills/hk-transport/`) skills from the GitHub repository https://github.com/Jaguar-Kwok/daily-skill.
+If you can run commands, install them together with `npx skills add Jaguar-Kwok/daily-skill --skill wheels-router --skill hk-transport -g -y`; otherwise, fetch or copy `SKILL.md` and `scripts/` from both directories into your skills folder.
+Let me know once they are installed, and whenever I ask how to get somewhere by public transport or want a transit route plan, plan 5 routes with `wheels-router` and then update the best route's arrival time with live ETAs from `hk-transport`.
 ```
 
 ## Example prompts (after installing)
@@ -45,11 +45,11 @@ Plan a transit trip from Tokyo Station to Shibuya.
 The [`skills` CLI](https://github.com/vercel-labs/skills) detects which agents you have installed (opencode, Claude Code, Codex, Cursor, …) and wires the skill in for each of them:
 
 ```bash
-# guided: confirm the skill and the agents to install it for
-npx skills add Jaguar-Kwok/daily-skill --skill wheels-router
+# guided: confirm the skills and the agents to install them for
+npx skills add Jaguar-Kwok/daily-skill --skill wheels-router --skill hk-transport
 
-# global install (available in every project), non-interactive
-npx skills add Jaguar-Kwok/daily-skill --skill wheels-router -g -y
+# global install (available in every project), non-interactive (recommended: pair with hk-transport for live ETAs)
+npx skills add Jaguar-Kwok/daily-skill --skill wheels-router --skill hk-transport -g -y
 ```
 
 Update later with `npx skills update wheels-router`; remove with `npx skills remove wheels-router`.
@@ -65,7 +65,8 @@ cp -r skills/wheels-router ~/.agents/skills/
 ## Upstream caveats
 
 - **Wheels Router API** (`engine.justusewheels.com/v1/plan`) is rate-limited to **20 requests per 2 minutes** and recommends `gzip` compression + an identifying `User-Agent` (both handled automatically by the bundled scripts).
-- If Wheels Router returns an upstream error or the trip is outside Hong Kong, the Python script automatically falls back to **Transitous** (`api.transitous.org/api/v5/plan`) and reports `_fallback_reason` transparently (Transitous plans do not include fares).
+- If Wheels Router returns an upstream error (such as an upstream MOTIS `INVALID_ORIGIN`) or the trip is outside Hong Kong, both the Python and Bash scripts automatically fall back to **Transitous** (`api.transitous.org/api/v5/plan`) and report `_fallback_reason` transparently (Transitous plans do not include fares).
+- **Real-time arrival data:** Wheels Router and Transitous plan trips from static GTFS timetables. When [`hk-transport`](../hk-transport/README.en.md) is installed alongside `wheels-router`, the AI automatically fetches live official ETAs to update the best route's departure and arrival times; if `hk-transport` is not installed, the AI reminds you that you will miss real-time arrival data.
 - Code and documentation in this repository are released under the [MIT licence](../../LICENSE).
 
 ## Directory layout

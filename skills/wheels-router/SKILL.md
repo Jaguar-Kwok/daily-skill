@@ -33,11 +33,13 @@ no MCP server required.
 - `https://nominatim.openstreetmap.org/search` — Free OpenStreetMap geocoder
   (strictly max 1 req/sec; requires identifying `User-Agent`; cache results).
 
-**Verified reachable:** 2026-12-10 — `engine.justusewheels.com/v1/plan`
-responded (currently returning `INVALID_ORIGIN / MOTIS rejected the request
-parameters`, which the bundled Python script handles by falling back to
-`api.transitous.org/api/v5/plan`, which returned live HK MTR itineraries in
-29 ms).
+**Verified reachable:** 2026-12-11 — `engine.justusewheels.com/v1/plan`
+responded with HTTP 400 (`INVALID_ORIGIN / MOTIS rejected the request
+parameters`), an upstream MOTIS backend issue affecting even the official
+`justusewheels.com` example coordinates (not a coordinate-format bug). Both
+bundled scripts (`wheels_router.py` and `wheels_router.sh`) detect this and
+automatically fall back to `api.transitous.org/api/v5/plan`, which returns live
+HK itineraries.
 
 ## Quick reference
 
@@ -59,7 +61,7 @@ python3 scripts/wheels_router.py plan "22.2793,114.1628" "22.3193,114.1694" --mo
 
 ```bash
 bash scripts/wheels_router.sh search "Hong Kong Airport" 3
-bash scripts/wheels_router.sh plan "22.2793,114.1628" "22.3193,114.1694" 5 wheels
+bash scripts/wheels_router.sh plan "22.2793,114.1628" "22.3193,114.1694" 5 auto
 bash scripts/wheels_router.sh plan "22.2793,114.1628" "22.3193,114.1694" 5 transitous
 ```
 
@@ -82,6 +84,37 @@ bash scripts/wheels_router.sh plan "22.2793,114.1628" "22.3193,114.1694" 5 trans
   `fares_max`, per-leg `fare.base_fare`, `fare.discount`, `fare.final_fare`);
   Transitous fallback does not include fares (`null`) — say so transparently
   when fallback was used.
+
+## Real-time arrival update (companion `hk-transport` skill)
+
+Wheels Router and Transitous plan trips from **static GTFS timetables**, not
+live GPS / real-time ETAs. For **Hong Kong trips departing now (or within ~60
+minutes)**, always follow this post-planning step after finding the 5 routes and
+identifying the **best / recommended route**:
+
+1. **Check whether `hk-transport` is installed** — check your active skills list
+   and the `_realtime_eta_skill` object returned by `scripts/wheels_router.py`
+   (which checks sibling/standard skill paths for `hk-transport/SKILL.md`).
+2. **If `hk-transport` IS installed:**
+   - Query live next-departure ETAs for the best route's boarding transit leg(s)
+     using `hk-transport` (supports MTR heavy rail, Light Rail, MTR Bus,
+     KMB/LWB, Citybus, and NLB — e.g. `python3 <hk_transport_script> mtr <LINE> <STA>`,
+     `lrt <STATION_ID>`, `mtr-bus <ROUTE>`, or `bus-eta <kmb|ctb|nlb> <STOP_ID> --route <ROUTE>`).
+   - **Update the best route's departure time and estimated arrival time** using
+     the live ETA (shift the scheduled arrival time by the live wait/delay
+     difference from the scheduled boarding time, and clearly label the updated
+     time as live-ETA-adjusted vs GTFS schedule).
+   - If the best route's boarding leg uses a mode not covered by `hk-transport`
+     (e.g. tram, green minibus, ferry), or the trip is scheduled far in the
+     future / outside Hong Kong, skip the live lookup and note that times are
+     timetable-based.
+3. **If `hk-transport` is NOT installed alongside `wheels-router`:**
+   - Still present all 5 planned routes (noting they are static GTFS schedule
+     estimates).
+   - **Explicitly remind the user** that `hk-transport` is not installed, so
+     they will **miss real-time arrival/departure data** (即時到站時間), and
+     provide the install command so they can pair both skills:
+     `npx skills add Jaguar-Kwok/daily-skill --skill hk-transport -g -y`
 
 ---
 
@@ -123,6 +156,11 @@ Optional query params: `time` (ISO 8601), `arriveBy` (`true` / `false`).
   (e.g. Walk 4m → MTR TWL Admiralty to Mong Kok 10m → Walk 2m), Departure /
   Arrival time (HKT), and Fare (or note "N/A — Transitous fallback" if
   Transitous served the plan).
+- Highlight the best route and, for current Hong Kong trips, either:
+  - show its **live-ETA-updated departure and arrival time** fetched via
+    `hk-transport`, OR
+  - remind the user to install `hk-transport` alongside `wheels-router` if it is
+    missing so they don't miss real-time arrival data.
 - Formatting: write labels as plain text (e.g. 最快路線： / Fastest route:) —
   never use markdown bold (`**bold**`); many chat surfaces print asterisks
   literally.

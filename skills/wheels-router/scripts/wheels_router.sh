@@ -13,7 +13,7 @@ usage() {
   cat <<'EOF' >&2
 Usage:
   wheels_router.sh search <query> [limit]
-  wheels_router.sh plan <lat,lon> <lat,lon> [max_results] [wheels|transitous]
+  wheels_router.sh plan <lat,lon> <lat,lon> [max_results] [auto|wheels|transitous]
 EOF
   exit 1
 }
@@ -39,7 +39,7 @@ case "$cmd" in
     origin="${1:-}"
     dest="${2:-}"
     max_res="${3:-5}"
-    provider="${4:-wheels}"
+    provider="${4:-auto}"
     [ -z "$origin" ] || [ -z "$dest" ] && usage
     if [ "$provider" = "transitous" ]; then
       curl -sS --compressed --max-time 25 -G \
@@ -49,13 +49,32 @@ case "$cmd" in
         --data-urlencode "detailedTransfers=true" \
         --data-urlencode "numItineraries=${max_res}" \
         "${TRANSITOUS_BASE}/api/v5/plan"
-    else
+    elif [ "$provider" = "wheels" ]; then
       curl -sS --compressed --max-time 25 -G \
         -A "$UA" -H "Accept: application/json" \
         --data-urlencode "origin=${origin}" \
         --data-urlencode "destination=${dest}" \
         --data-urlencode "max_results=${max_res}" \
         "${WHEELS_BASE}/v1/plan"
+    else
+      resp="$(curl -sS --compressed --max-time 25 -G \
+        -A "$UA" -H "Accept: application/json" \
+        --data-urlencode "origin=${origin}" \
+        --data-urlencode "destination=${dest}" \
+        --data-urlencode "max_results=${max_res}" \
+        "${WHEELS_BASE}/v1/plan" || true)"
+      if printf '%s' "$resp" | grep -q '"plans"'; then
+        printf '%s\n' "$resp"
+      else
+        printf 'Note: Wheels Router unavailable (%s); falling back to Transitous.\n' "${resp:-no response}" >&2
+        curl -sS --compressed --max-time 25 -G \
+          -A "$UA" -H "Accept: application/json" \
+          --data-urlencode "fromPlace=${origin}" \
+          --data-urlencode "toPlace=${dest}" \
+          --data-urlencode "detailedTransfers=true" \
+          --data-urlencode "numItineraries=${max_res}" \
+          "${TRANSITOUS_BASE}/api/v5/plan"
+      fi
     fi
     ;;
   *)

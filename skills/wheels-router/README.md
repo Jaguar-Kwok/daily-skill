@@ -2,7 +2,7 @@
 
 語言／Language：繁體中文（香港）｜[English](README.en.md)
 
-教你嘅 AI 助手（Muse、Claude Code、Codex、OpenCode、Cursor 等）從本儲存庫安裝 `wheels-router` skill，直接透過 **Wheels Router API**（`engine.justusewheels.com`）規劃香港多模式交通路線（港鐵、巴士、小巴、電車、渡輪、步行，連車費及轉乘優惠），並支援 **Transitous** 全球／後備規劃及 **OpenStreetMap Nominatim** 地點搜尋（無需 API key，亦無需架設 MCP 伺服器）。
+教你嘅 AI 助手（Muse、Claude Code、Codex、OpenCode、Cursor 等）從本儲存庫安裝 `wheels-router` skill，直接透過 **Wheels Router API**（`engine.justusewheels.com`）規劃香港多模式交通路線（港鐵、巴士、小巴、電車、渡輪、步行，連車費及轉乘優惠），並支援 **Transitous** 全球／後備規劃及 **OpenStreetMap Nominatim** 地點搜尋（無需 API key，亦無需架設 MCP 伺服器）。建議連同本儲存庫嘅 [`hk-transport`](../hk-transport/README.md) skill 一齊安裝，搵出最佳路線後自動以香港官方實時到站數據更新出發及預計到達時間。
 
 ## 一句叫 AI 幫你裝 Skill（Prompt）
 
@@ -11,9 +11,9 @@
 ### 香港中文版 prompt
 
 ```text
-請幫我從 GitHub 儲存庫 https://github.com/Jaguar-Kwok/daily-skill 安裝名為 wheels-router 的 skill（位置：skills/wheels-router/）。
-如果可以執行指令，請優先用 `npx skills add Jaguar-Kwok/daily-skill --skill wheels-router -g -y` 安裝；如果無法使用 npx，請直接讀取或複製該目錄內的 SKILL.md 及 scripts/wheels_router.py（後備 scripts/wheels_router.sh）到你的 skills 目錄。
-安裝完成後話我知，之後我問你點樣搭車、交通路線或轉車規劃時，請優先使用該 skill 內的 Python 腳本查詢路線。
+請幫我從 GitHub 儲存庫 https://github.com/Jaguar-Kwok/daily-skill 同時安裝 wheels-router（位置：skills/wheels-router/）及 hk-transport（位置：skills/hk-transport/）兩個 skill。
+如果可以執行指令，請優先用 `npx skills add Jaguar-Kwok/daily-skill --skill wheels-router --skill hk-transport -g -y` 安裝；如果無法使用 npx，請直接讀取或複製該兩個目錄內的 SKILL.md 及 scripts/ 到你的 skills 目錄。
+安裝完成後話我知，之後我問你點樣搭車、交通路線或轉車規劃時，請優先用 wheels-router 規劃 5 條路線，再自動用 hk-transport 更新最佳路線嘅實時到站及預計到達時間。
 ```
 
 ## 示例 prompts（裝好之後可以直接問）
@@ -46,10 +46,10 @@
 
 ```bash
 # 互動模式：確認 skill 及要安裝到哪些 agent
-npx skills add Jaguar-Kwok/daily-skill --skill wheels-router
+npx skills add Jaguar-Kwok/daily-skill --skill wheels-router --skill hk-transport
 
-# 全域安裝（所有專案可用），免互動確認
-npx skills add Jaguar-Kwok/daily-skill --skill wheels-router -g -y
+# 全域安裝（所有專案可用），免互動確認（建議連同 hk-transport 一齊安裝以取得實時到站時間）
+npx skills add Jaguar-Kwok/daily-skill --skill wheels-router --skill hk-transport -g -y
 ```
 
 之後用 `npx skills update wheels-router` 更新；用 `npx skills remove wheels-router` 移除。
@@ -65,7 +65,8 @@ cp -r skills/wheels-router ~/.agents/skills/
 ## 數據源注意事項
 
 - **Wheels Router API**（`engine.justusewheels.com/v1/plan`）限制為每 2 分鐘最多 20 次請求，並建議啟用 `gzip` 壓縮及附帶 `User-Agent`（內置腳本已自動處理）。
-- 若 Wheels Router 上游暫時異常或查詢香港以外地點，Python 腳本會自動切換至 **Transitous**（`api.transitous.org/api/v5/plan`）並如實提示（Transitous 後備路線不含車費）。
+- 若 Wheels Router 上游暫時異常（例如上游 MOTIS 回傳 `INVALID_ORIGIN`）或查詢香港以外地點，Python 及 Bash 腳本均會自動切換至 **Transitous**（`api.transitous.org/api/v5/plan`）並如實提示（Transitous 後備路線不含車費）。
+- **實時到站時間**：Wheels Router 及 Transitous 路線基於靜態 GTFS 時間表；如已同時安裝 [`hk-transport`](../hk-transport/README.md)，AI 會自動為最佳路線查詢官方實時到站時間並更新預計到達時間；若未安裝 `hk-transport`，AI 會主動提醒你將缺少實時到站數據。
 - 程式碼及文件以 [MIT 許可證](../../LICENSE) 提供。
 
 ## 目錄結構

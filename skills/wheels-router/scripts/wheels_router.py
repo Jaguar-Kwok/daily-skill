@@ -77,6 +77,60 @@ def _in_hong_kong(lat: float, lon: float) -> bool:
     return 22.15 <= lat <= 22.58 and 113.82 <= lon <= 114.45
 
 
+def _detect_hk_transport_skill() -> dict[str, Any]:
+    candidates = [
+        Path(__file__).resolve().parents[2] / "hk-transport",
+        Path.home() / ".agents" / "skills" / "hk-transport",
+        Path.home() / ".claude" / "skills" / "hk-transport",
+        Path.home() / ".codex" / "skills" / "hk-transport",
+        Path.home() / ".cursor" / "skills" / "hk-transport",
+    ]
+    seen: set[Path] = set()
+    for base in candidates:
+        try:
+            resolved = base.resolve()
+        except OSError:
+            continue
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        skill_md = resolved / "SKILL.md"
+        if skill_md.is_file():
+            script = resolved / "scripts" / "hk_transport.py"
+            return {
+                "skill": "hk-transport",
+                "installed": True,
+                "skill_path": str(skill_md),
+                "script": str(script) if script.is_file() else None,
+            }
+    return {
+        "skill": "hk-transport",
+        "installed": False,
+        "install_hint": "npx skills add Jaguar-Kwok/daily-skill --skill hk-transport -g -y",
+        "note": "hk-transport skill not found locally; if not installed in your agent, remind the user they will miss real-time arrival data.",
+    }
+
+
+def _format_wheels_error(err: str) -> str:
+    prefix = "HTTP 400: "
+    if err.startswith(prefix):
+        try:
+            payload = json.loads(err[len(prefix):])
+            code = payload.get("code")
+            details = payload.get("details") or payload.get("message") or ""
+            if code == "INVALID_ORIGIN" and "MOTIS" in str(details):
+                return (
+                    "Wheels Router upstream MOTIS error "
+                    "(INVALID_ORIGIN: MOTIS rejected the request parameters — "
+                    "upstream backend issue, not invalid coordinates)"
+                )
+            if code:
+                return f"Wheels Router error ({code}: {details})"
+        except json.JSONDecodeError:
+            pass
+    return f"Wheels Router unavailable ({err})"
+
+
 def _fetch_json(url: str, ttl: int = 0, use_cache: bool = True) -> tuple[Any, str | None]:
     cpath = _cache_file(url)
     if use_cache and ttl > 0 and cpath.exists():
@@ -286,7 +340,10 @@ def cmd_plan(args: argparse.Namespace) -> Any:
         url = f"{WHEELS_BASE_URL.rstrip('/')}/v1/plan?{urllib.parse.urlencode(params)}"
         data, wheels_err = _fetch_json(url, ttl=0, use_cache=False)
         if not wheels_err and isinstance(data, dict) and "plans" in data:
-            return _simplify_wheels(data, args.max_results)
+            result = _simplify_wheels(data, args.max_results)
+            if is_hk:
+                result["_realtime_eta_skill"] = _detect_hk_transport_skill()
+            return result
         if args.provider == "wheels":
             return {"error": f"Wheels Router failed: {wheels_err or data}"}
 
@@ -315,7 +372,9 @@ def cmd_plan(args: argparse.Namespace) -> Any:
 
     result = _simplify_transitous(t_data, args.max_results)
     if wheels_err:
-        result["_fallback_reason"] = f"Wheels Router unavailable ({wheels_err}); served via Transitous."
+        result["_fallback_reason"] = f"{_format_wheels_error(wheels_err)}; served via Transitous."
+    if is_hk:
+        result["_realtime_eta_skill"] = _detect_hk_transport_skill()
     return result
 
 
