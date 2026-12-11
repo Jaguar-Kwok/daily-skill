@@ -235,9 +235,9 @@ Optional query params: `time` (ISO 8601), `arriveBy` (`true` / `false`),
   best route** (raw JSON or full multi-route tables only if the user explicitly
   asks).
 - For the proposed best route, show concisely:
-  - Route sequence (e.g. Walk 4m → MTR TWL Admiralty to Mong Kok 10m → Walk 2m),
-    Transfers, Total Duration, and Departure / Estimated Arrival time (local
-    time, e.g. HKT).
+  - Route steps (prefer a clean numbered list, e.g. 1. Walk 4m to Admiralty /
+    2. MTR TWL Admiralty to Mong Kok 10m / 3. Walk 2m), Transfers, Total
+    Duration, and Departure / Estimated Arrival time (local time, e.g. HKT).
   - For current Hong Kong trips:
     - If `hk-transport` is installed: show the **next 3 departures** (下 3 班車)
       for the **first transit leg** so the user can decide which one to catch,
@@ -265,14 +265,16 @@ of text or extra traffic clutter):
 Chinese (HK) example (with `hk-transport` installed):
 
 ```text
-最佳路線：金鐘 → 旺角（約 16 分鐘｜0 次轉車）
-路線：步行 4 分鐘至金鐘站 → 港鐵荃灣線（往荃灣，金鐘 → 旺角，10 分鐘）→ 步行 2 分鐘
-預計時間：15:18 出發 → 約 15:34 到達（已按實時班次更新）
+最佳路線：金鐘往旺角（約 16 分鐘｜0 次轉車）
+1. 步行 4 分鐘至金鐘站
+2. 搭港鐵荃灣線（往荃灣，金鐘至旺角，約 10 分鐘）
+3. 步行 2 分鐘至目的地
+預計時間：15:18 出發，約 15:34 到達（已按實時班次更新）
 
 首程下 3 班車（港鐵荃灣線・金鐘站往荃灣）：
-1. 15:22（約 4 分鐘）→ 預計 15:34 到達
-2. 15:25（約 7 分鐘）→ 預計 15:37 到達
-3. 15:28（約 10 分鐘）→ 預計 15:40 到達
+1. 15:22（約 4 分鐘）— 預計 15:34 到達
+2. 15:25（約 7 分鐘）— 預計 15:37 到達
+3. 15:28（約 10 分鐘）— 預計 15:40 到達
 
 如需其他備選路線可以話我知。
 Data: Transitous (https://transitous.org/sources/) & © OpenStreetMap contributors
@@ -281,14 +283,16 @@ Data: Transitous (https://transitous.org/sources/) & © OpenStreetMap contributo
 English example (with `hk-transport` installed):
 
 ```text
-Best route: Admiralty → Mong Kok (~16 mins | 0 transfers)
-Steps: Walk 4m to Admiralty → MTR Tsuen Wan Line (to Tsuen Wan, Admiralty → Mong Kok, 10m) → Walk 2m
-Timing: Depart 15:18 → Arrive ~15:34 HKT (updated with live ETA)
+Best route: Admiralty to Mong Kok (~16 mins | 0 transfers)
+1. Walk 4m to Admiralty Station
+2. Take MTR Tsuen Wan Line (towards Tsuen Wan, Admiralty to Mong Kok, ~10m)
+3. Walk 2m to destination
+Timing: Depart 15:18, arrive ~15:34 HKT (updated with live ETA)
 
-Next 3 departures for first leg (MTR Tsuen Wan Line, Admiralty → Tsuen Wan):
-1. 15:22 (in 4m) → Est. arrival 15:34
-2. 15:25 (in 7m) → Est. arrival 15:37
-3. 15:28 (in 10m) → Est. arrival 15:40
+Next 3 departures for first leg (MTR Tsuen Wan Line, Admiralty towards Tsuen Wan):
+1. 15:22 (in 4m) — Est. arrival 15:34
+2. 15:25 (in 7m) — Est. arrival 15:37
+3. 15:28 (in 10m) — Est. arrival 15:40
 
 Let me know if you'd like to see alternative routes.
 Data: Transitous (https://transitous.org/sources/) & © OpenStreetMap contributors
