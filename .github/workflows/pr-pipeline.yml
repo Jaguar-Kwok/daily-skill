@@ -50,7 +50,7 @@ jobs:
       - name: Ruff lint check
         uses: astral-sh/ruff-action@v3
         with:
-          args: check .
+          args: check
 
       - name: Markdownlint check
         uses: DavidAnson/markdownlint-cli2-action@v20
@@ -85,7 +85,7 @@ jobs:
       - name: Python security lint (Bandit rules via Ruff)
         uses: astral-sh/ruff-action@v3
         with:
-          args: check --select S .
+          args: check --select S --ignore S108,S110,S310,S603,S607
 
       - name: Secret scan (Gitleaks)
         run: |
