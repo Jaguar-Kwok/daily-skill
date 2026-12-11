@@ -120,6 +120,56 @@ bash scripts/transitous_router.sh plan "22.2793,114.1628" "22.3193,114.1694" 5
   memory, use sensible balanced defaults and answer the query directly without
   asking the questionnaire.
 
+### Survey format example (Installation / Update only)
+
+Match the user's language and keep plain-text formatting (no `**bold**`):
+
+Chinese (HK) example:
+
+```text
+為了之後幫你揀最啱心水嘅路線，請揀以下 3 個情境你最傾向嘅選項（回覆例如：1B 2A 3B）：
+
+情境 1｜中程跨區通勤
+A. 0 次轉車｜共 48 分鐘（直達巴士一程過）
+B. 1 次轉車｜共 36 分鐘（港鐵轉一次線，平衡之選）
+C. 2 次轉車｜共 28 分鐘（港鐵＋巴士＋港鐵，最快）
+
+情境 2｜市區出行（步行 vs 轉車）
+A. 0 次轉車｜共 40 分鐘（步行 12 分鐘＋直達鐵路 28 分鐘）
+B. 1 次轉車｜共 32 分鐘（步行 5 分鐘＋轉一次車 27 分鐘）
+C. 2 次轉車｜共 26 分鐘（步行 2 分鐘＋轉兩次車 24 分鐘）
+
+情境 3｜長途／去機場
+A. 0 次轉車｜共 75 分鐘（直達巴士／機場巴，免轉車）
+B. 1 次轉車｜共 55 分鐘（港鐵轉機場快線／巴士，慳 20 分鐘）
+C. 2 次轉車｜共 45 分鐘（巴士＋港鐵＋快線，最快慳 30 分鐘）
+
+另外，你有冇其他明確要求？（例如：最多行幾多分鐘、偏好或避開某類交通工具、最多轉車次數、需要無障礙／輪椅路線；冇嘅話可以答「無」）
+```
+
+English example:
+
+```text
+To tailor future route recommendations, pick your preferred option for each of these 3 scenarios (e.g. reply "1B 2A 3B"):
+
+Scenario 1 | Medium commute
+A. 0 transfers | 48 mins total (single direct bus)
+B. 1 transfer  | 36 mins total (MTR with 1 interchange — balanced)
+C. 2 transfers | 28 mins total (MTR + bus + MTR — fastest)
+
+Scenario 2 | City trip (walking vs transfers)
+A. 0 transfers | 40 mins total (12m walk + 28m direct train)
+B. 1 transfer  | 32 mins total (5m walk + 27m with 1 transfer)
+C. 2 transfers | 26 mins total (2m walk + 24m with 2 transfers)
+
+Scenario 3 | Longer suburban / airport trip
+A. 0 transfers | 75 mins total (direct bus/coach, no transfers)
+B. 1 transfer  | 55 mins total (MTR + express/bus, saves 20m)
+C. 2 transfers | 45 mins total (bus + MTR + express rail, saves 30m)
+
+Any other explicit requirements? (e.g. max walking time, preferred or avoided modes, max transfers, wheelchair/step-free access — or reply "none")
+```
+
 ## Real-time arrival update (companion `hk-transport` skill)
 
 Transitous plans trips from **static GTFS timetables**, not live GPS /
@@ -203,6 +253,48 @@ Optional query params: `time` (ISO 8601), `arriveBy` (`true` / `false`),
 - Formatting: write labels as plain text (e.g. 最佳路線： / Best route:) —
   never use markdown bold (`**bold**`); many chat surfaces print asterisks
   literally.
+
+### Query reply format example
+
+Follow this compact layout (no multi-route tables, no `**bold**`, no extra
+traffic clutter):
+
+Chinese (HK) example (with `hk-transport` installed):
+
+```text
+最佳路線：金鐘 → 旺角（約 16 分鐘｜0 次轉車）
+路線：步行 4 分鐘至金鐘站 → 港鐵荃灣線（往荃灣，金鐘 → 旺角，10 分鐘）→ 步行 2 分鐘
+預計時間：15:18 出發 → 約 15:34 到達（已按實時班次更新）
+
+首程下 3 班車（港鐵荃灣線・金鐘站往荃灣）：
+1. 15:22（約 4 分鐘）→ 預計 15:34 到達
+2. 15:25（約 7 分鐘）→ 預計 15:37 到達
+3. 15:28（約 10 分鐘）→ 預計 15:40 到達
+
+如需其他備選路線可以話我知。
+Data: Transitous (https://transitous.org/sources/) & © OpenStreetMap contributors
+```
+
+English example (with `hk-transport` installed):
+
+```text
+Best route: Admiralty → Mong Kok (~16 mins | 0 transfers)
+Steps: Walk 4m to Admiralty → MTR Tsuen Wan Line (to Tsuen Wan, Admiralty → Mong Kok, 10m) → Walk 2m
+Timing: Depart 15:18 → Arrive ~15:34 HKT (updated with live ETA)
+
+Next 3 departures for first leg (MTR Tsuen Wan Line, Admiralty → Tsuen Wan):
+1. 15:22 (in 4m) → Est. arrival 15:34
+2. 15:25 (in 7m) → Est. arrival 15:37
+3. 15:28 (in 10m) → Est. arrival 15:40
+
+Let me know if you'd like to see alternative routes.
+Data: Transitous (https://transitous.org/sources/) & © OpenStreetMap contributors
+```
+
+If `hk-transport` is NOT installed, replace the "Next 3 departures" block with
+a brief one-line reminder:
+- ZH: `提示：未安裝 hk-transport skill，現時僅顯示時間表估算，會缺少實時班次及到站時間（安裝：npx skills add Jaguar-Kwok/daily-skill --skill hk-transport -g -y）。`
+- EN: `Note: hk-transport is not installed, so times are schedule estimates without live departures/ETAs (install: npx skills add Jaguar-Kwok/daily-skill --skill hk-transport -g -y).`
 
 ## Politeness & Transitous Usage Policy
 
