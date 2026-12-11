@@ -69,7 +69,7 @@ cp -r skills/transitous-router skills/hk-transport ~/.agents/skills/
 - **開源及非商業用途**：Transitous 由社群義工免費提供，**僅限開源及非商業用途**（不可用於商業服務）。
 - **輕量使用及識別標頭**：內置腳本只存取正式端點 `https://api.transitous.org/api/v5/plan`（絕不存取 staging 或內部 MOTIS 節點），並自動附帶 `gzip` 壓縮及含應用程式名稱、版本及聯絡網址嘅 `User-Agent`；請避免大量或輪詢請求（保持遠低於每 24 小時 720 次 `/plan` 請求）。
 - **資料來源標註（Attribution）**：路線資料來自 [Transitous 資料來源](https://transitous.org/sources/)；地圖及地點搜尋資料 `© OpenStreetMap contributors`（ODbL）。如覺得服務幫到手，歡迎支持 [Transitous 捐款頁面](https://transitous.org/donate/)。
-- **實時到站時間**：Transitous 路線基於靜態 GTFS 時間表（亦不含車費資料）；如已同時安裝 [`hk-transport`](../hk-transport/README.md)，AI 會為最佳路線嘅首程顯示下 3 班車實時時間並更新預計到達時間；若未安裝 `hk-transport`，AI 會簡短提醒你將缺少實時到站數據。
+- **實時到站時間**：Transitous 路線基於靜態 GTFS 時間表（亦不含車費資料）；如已同時安裝 [`hk-transport`](../hk-transport/README.md)，AI 會為最佳路線嘅首程顯示下 3 班車實時時間並更新預計到達時間（如你嘅 AI 支援主動發訊息，亦可詢問是否喺未來 10 分鐘每分鐘更新班次，並喺支援定位時偵測到你到站上車離開後自動停止）；若未安裝 `hk-transport`，AI 會簡短提醒你將缺少實時到站數據。
 - **個人化路線偏好（僅於安裝／更新時設定）**：AI 只會喺安裝或更新 skill 時透過 3 組模擬情境（每組 3 個選項）加最後跟進明確要求，綜合寫入你嘅出行習慣記憶；日常查路線時唔會再追問，只會直接推薦 1 條最佳路線並提示有備選路線，避免過多交通資訊造成干擾。
 - 程式碼及文件以 [MIT 許可證](../../LICENSE) 提供。
 

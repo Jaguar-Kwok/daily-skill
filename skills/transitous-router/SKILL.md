@@ -202,6 +202,29 @@ always follow this post-planning step after selecting the **single best route**:
      the install command:
      `npx skills add Jaguar-Kwok/daily-skill --skill hk-transport -g -y`
 
+## Optional 1-minute live updates (proactive bots only)
+
+Only when **both** live ETAs are available (`hk-transport` installed, current
+Hong Kong trip) **and** your assistant/bot supports sending proactive messages
+(e.g. scheduled reminders or push messages):
+
+- After answering the route query, briefly ask if the user wants **per-minute
+  live departure updates for the next 10 minutes** (e.g.
+  `使唔使接下來 10 分鐘每分鐘幫你更新一次班次？` /
+  `Want 1-minute live departure updates for the next 10 minutes?`).
+- **If the user accepts:**
+  - Refresh only the **first transit leg's live ETA via `hk-transport`** once
+    per minute (do **not** re-query Transitous `/plan` on every tick, so
+    Transitous usage stays light).
+  - **If the bot supports user location:** check whether the user has arrived
+    at the boarding stop/station and then left it (boarded) within that
+    10-minute window. Once the user leaves the stop/station, **stop the
+    updates** automatically (with a short confirmation); otherwise keep
+    updating every minute until the 10 minutes finish (or the user cancels).
+  - **If the bot does not support location:** keep updating every minute until
+    the 10 minutes finish (or the user cancels), then stop automatically.
+- If your assistant/bot cannot send proactive messages, omit this offer.
+
 ---
 
 ## Recipes (reference & fallback)
@@ -248,6 +271,10 @@ Optional query params: `time` (ISO 8601), `arriveBy` (`true` / `false`),
 - Add a brief one-line reminder that **alternative routes are available** if
   they want to see other options (e.g. `如需其他備選路線可以話我知。` /
   `Let me know if you'd like to see alternative routes.`).
+- If your bot supports proactive messaging (and `hk-transport` is installed for
+  a current Hong Kong trip), you may also briefly offer **1-minute live updates
+  for the next 10 minutes** (auto-stopping early if location shows the user
+  arrived at and left the boarding stop).
 - Do **not** ask the 3-scenario preference questionnaire during a route query
   (only during installation/update or when explicitly requested).
 - Include a brief attribution line:
