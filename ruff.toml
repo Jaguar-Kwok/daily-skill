@@ -1,0 +1,13 @@
+target-version = "py311"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "S"]
+ignore = [
+  "E501",  # line length handled loosely for CLI help strings and URLs
+  "S108",  # cache directories under /tmp are intentional in CLI skill scripts
+  "S110",  # best-effort try/except/pass when reading optional HTTP error bodies
+  "S310",  # urllib.request.urlopen on public HTTPS APIs is intentional
+  "S603",  # subprocess calls in repo validation/smoke scripts
+  "S607",  # partial executable path (e.g. bash) in validation scripts
+]

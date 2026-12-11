@@ -1,2 +1,7 @@
 # Project-level local agent skills (not tracked in repo)
 .agents/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+

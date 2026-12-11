@@ -25,6 +25,7 @@ session metadata and is intentionally omitted.) All work is done directly by
 you, the agent, through the recipes below — no MCP server required.
 
 **Upstream:**
+
 - `https://rt.data.gov.hk` — Citybus / NLB batch ETA API, Citybus 2019 metadata
   API, MTR Next Train API, Light Rail Next Train API, and MTR Bus POST API.
 - `https://data.etabus.gov.hk` — KMB / Long Win Bus real-time ETA & route API.
@@ -44,6 +45,7 @@ for the complete MTR line/station code tables, Light Rail numeric station IDs
 ## Quick reference
 
 **Preferred approach (L0 → L1):**
+
 - **L0 (preferred):** Run the bundled stdlib-only Python script
   [`scripts/hk_transport.py`](scripts/hk_transport.py) whenever `python3` is
   available — it implements all 6 APIs (including MTR Bus POST, KMB ETA
@@ -152,6 +154,7 @@ Headers: Accept: application/json
 ```
 
 **Parsing:**
+
 1. Check `error.errorMsg` (`NT-204` = station not on that line) and `Number(status) === 0` (service alert).
 2. Read `data["{LINE}-{STA}"]` → `UP` and `DOWN` arrays (either may be absent).
 3. For each train: `dest` (resolve via catalogue), `plat`, `time` (`yyyy-MM-dd HH:mm:ss`), `ttnt` (mins), `timeType ?? timetype` (`A`/`D` on EAL), `route` (`RAC` on EAL). Note `isdelay: "Y"` if delayed.
@@ -169,6 +172,7 @@ Headers: Accept: application/json
 ```
 
 **Parsing:**
+
 1. Check `Number(status) === 0` for error.
 2. Iterate `platform_list[]` (`platform_id`, `route_list[]`):
    - Route number: `special === 1 && additionalInfo1` → `additionalInfo1`, else `route_no`.
@@ -177,33 +181,41 @@ Headers: Accept: application/json
 ### 3. Bus arrivals at a stop (`bus_arrivals`)
 
 - **Citybus (`CTB`) or New Lantao Bus (`NLB`) — all routes at one stop:**
+
   ```
   GET https://rt.data.gov.hk/v1/transport/batch/stop-eta/{CTB|NLB}/{stopId}?lang={en|zh-hant|zh-hans}
   ```
+
   (To list routes serving the stop without ETAs: `GET https://rt.data.gov.hk/v1.1/transport/batch/stop-route/{CTB|NLB}/{stopId}?lang={lang}`.)
   Fields: `route`, `dir` (`I`/`O`), `dest`, `eta_seq`, `eta`, `rmk`, `departed`, `noGPS`, `wheelChair`.
 
 - **KMB / Long Win Bus — all routes at one stop:**
+
   ```
   GET https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/{stopId}
   ```
+
   (Or one route at one stop: `GET https://data.etabus.gov.hk/v1/transport/kmb/eta/{stopId}/{route}/{service_type}`.)
   Always deduplicate on `(route, dir, String(seq), eta_seq, eta)`. Fields: `route`, `dir`, `service_type`, `seq`, `dest_en`/`dest_tc`, `eta_seq`, `eta`, `rmk_en`/`rmk_tc`.
 
 ### 4. Whole-route bus ETAs (`bus_route_eta`)
 
 - **KMB (all stops along a route in one call):**
+
   ```
   GET https://data.etabus.gov.hk/v1/transport/kmb/route-eta/{route}/{service_type}
   ```
+
   (Default `service_type = 1`; deduplicate ETAs; join `seq` with `route-stop` if stop names are needed.)
 
 - **MTR Bus (POST JSON — all stops along a route in one call):**
+
   ```
   POST https://rt.data.gov.hk/v1/transport/mtr/bus/getSchedule
   Headers: Content-Type: application/json, Accept: application/json
   Body: {"language": "en", "routeName": "{route}"}
   ```
+
   (`language`: `"en"` or `"zh"`; valid route names in [`references/catalogues.md`](references/catalogues.md).)
   Group `busStop[]` by `bus[0].lineRef` (split on `_` for destination initials; `CIR` = circular). Check `isSuspended === "1"`, `arrivalTimeInSecond === "108000"` (first stop → use `departureTimeText`), and `isScheduled === "1"` (scheduled vs GPS).
 
@@ -244,6 +256,7 @@ Try the preferred layer first; escalate only on a matching failure class; first 
 - **L5 (degradation):** return a cached earlier result (stating its age) or a precise failure report.
 
 Escalation triggers:
+
 - **403/418** → adjust UA/headers once, then L4 `webfetch`.
 - **429** → honor `Retry-After` or back off once; still limited → cache + L4.
 - **404 / DNS / connection refused** → L4 `websearch` for the relocated endpoint; if none → L5.
@@ -264,6 +277,7 @@ Escalation triggers:
 If `scripts/hk_transport.py` or `scripts/hk_transport.sh` fails because an
 upstream API changed, moved, or drifted from its specification (e.g. HTTP 404,
 401, changed JSON keys, or new error shapes):
+
 1. Use `websearch` / `webfetch` to fetch the latest official API specification /
    data dictionary from data.gov.hk or the operator's portal.
 2. Update **all three** — [`scripts/hk_transport.py`](scripts/hk_transport.py),
