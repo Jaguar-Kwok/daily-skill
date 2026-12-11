@@ -1,0 +1,95 @@
+name: PR Pipeline
+
+on:
+  pull_request:
+    branches:
+      - main
+      - development
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Skills & Scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate skills, frontmatter, links, and stdlib-only scripts
+        run: python3 scripts/validate_skills.py
+
+      - name: Run ShellCheck on shell scripts
+        run: |
+          mapfile -t sh_files < <(find skills scripts -type f -name '*.sh' 2>/dev/null | sort)
+          if [ "${#sh_files[@]}" -gt 0 ]; then
+            shellcheck --severity=error "${sh_files[@]}"
+          fi
+
+  lint:
+    name: Lint Python & Markdown
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ruff lint check
+        uses: astral-sh/ruff-action@v3
+        with:
+          args: check .
+
+      - name: Markdownlint check
+        uses: DavidAnson/markdownlint-cli2-action@v20
+        with:
+          globs: |
+            **/*.md
+
+  smoke-tests:
+    name: Skill Smoke Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run CLI and live API smoke tests
+        run: python3 scripts/smoke_test.py
+
+  security:
+    name: Security & Secret Scanning
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Python security lint (Bandit rules via Ruff)
+        uses: astral-sh/ruff-action@v3
+        with:
+          args: check --select S .
+
+      - name: Secret scan (Gitleaks)
+        run: |
+          GITLEAKS_VERSION="8.24.2"
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --verbose --redact
