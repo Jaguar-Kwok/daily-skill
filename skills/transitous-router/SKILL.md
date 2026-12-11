@@ -120,9 +120,11 @@ bash scripts/transitous_router.sh plan "22.2793,114.1628" "22.3193,114.1694" 5
   memory, use sensible balanced defaults and answer the query directly without
   asking the questionnaire.
 
-### Survey format example (Installation / Update only)
+### Recommended survey layout (Installation / Update only)
 
-Match the user's language and keep plain-text formatting (no `**bold**`):
+Below are recommended examples you can adapt naturally to the user's language
+and chat surface (prefer plain text over heavy markdown formatting so it reads
+cleanly everywhere):
 
 Chinese (HK) example:
 
@@ -250,14 +252,15 @@ Optional query params: `time` (ISO 8601), `arriveBy` (`true` / `false`),
   (only during installation/update or when explicitly requested).
 - Include a brief attribution line:
   `Data: Transitous (https://transitous.org/sources/) & © OpenStreetMap contributors`
-- Formatting: write labels as plain text (e.g. 最佳路線： / Best route:) —
-  never use markdown bold (`**bold**`); many chat surfaces print asterisks
-  literally.
+- Formatting recommendation: prefer clean plain-text labels (e.g. 最佳路線： /
+  Best route:) and avoid heavy markdown like `**bold**` on chat surfaces that
+  render asterisks literally, adapting naturally to the user's chat client.
 
-### Query reply format example
+### Recommended query reply layout
 
-Follow this compact layout (no multi-route tables, no `**bold**`, no extra
-traffic clutter):
+Below are recommended examples showing the intended level of brevity (adapt
+freely to the user's language and chat surface while avoiding multi-route walls
+of text or extra traffic clutter):
 
 Chinese (HK) example (with `hk-transport` installed):
 
@@ -291,8 +294,8 @@ Let me know if you'd like to see alternative routes.
 Data: Transitous (https://transitous.org/sources/) & © OpenStreetMap contributors
 ```
 
-If `hk-transport` is NOT installed, replace the "Next 3 departures" block with
-a brief one-line reminder:
+If `hk-transport` is NOT installed, you can replace the "Next 3 departures"
+block with a brief reminder such as:
 - ZH: `提示：未安裝 hk-transport skill，現時僅顯示時間表估算，會缺少實時班次及到站時間（安裝：npx skills add Jaguar-Kwok/daily-skill --skill hk-transport -g -y）。`
 - EN: `Note: hk-transport is not installed, so times are schedule estimates without live departures/ETAs (install: npx skills add Jaguar-Kwok/daily-skill --skill hk-transport -g -y).`
 
