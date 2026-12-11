@@ -23,6 +23,7 @@ performed directly through the bundled scripts and recipes below — no MCP
 server required.
 
 **Upstream & usage policy ([transitous.org/api](https://transitous.org/api/)):**
+
 - `https://api.transitous.org/api/v5/plan` — Community-run MOTIS 2 global
   transit router (covers Hong Kong GTFS and global transit feeds).
   - **Open-source & non-commercial use only** (commercial use is prohibited by
@@ -47,6 +48,7 @@ server required.
 ## Quick reference
 
 **Preferred approach (L0 → L1):**
+
 - **L0 (preferred):** Run the bundled stdlib-only Python script
   [`scripts/transitous_router.py`](scripts/transitous_router.py) whenever `python3` is
   available — handles `gzip`, Transitous-compliant `User-Agent`, optional
@@ -235,6 +237,7 @@ Hong Kong trip) **and** your assistant/bot supports sending proactive messages
 GET https://nominatim.openstreetmap.org/search?format=jsonv2&q={query}&limit=5&addressdetails=1
 Headers: Accept: application/json, User-Agent: daily-skill-transitous-router/1.1 (https://github.com/Jaguar-Kwok/daily-skill)
 ```
+
 (Add `&viewbox=113.82,22.58,114.45,22.15&bounded=1` when searching Hong Kong places.)
 
 ### 2. Plan a trip (`plan` — Transitous MOTIS 2)
@@ -243,6 +246,7 @@ Headers: Accept: application/json, User-Agent: daily-skill-transitous-router/1.1
 GET https://api.transitous.org/api/v5/plan?fromPlace={lat,lon}&toPlace={lat,lon}&detailedTransfers=true&numItineraries=5
 Headers: Accept: application/json, Accept-Encoding: gzip, User-Agent: daily-skill-transitous-router/1.1 (https://github.com/Jaguar-Kwok/daily-skill)
 ```
+
 Optional query params: `time` (ISO 8601), `arriveBy` (`true` / `false`),
 `maxTransfers` (integer), `transitModes` (comma-separated MOTIS modes e.g.
 `SUBWAY,RAIL,BUS,FERRY,TRAM`), `pedestrianProfile` (`FOOT` / `WHEELCHAIR`).
@@ -327,6 +331,7 @@ Data: Transitous (https://transitous.org/sources/) & © OpenStreetMap contributo
 
 If `hk-transport` is NOT installed, you can replace the "Next 3 departures"
 block with a brief reminder such as:
+
 - ZH: `提示：未安裝 hk-transport skill，現時僅顯示時間表估算，會缺少實時班次及到站時間（安裝：npx skills add Jaguar-Kwok/daily-skill --skill hk-transport -g -y）。`
 - EN: `Note: hk-transport is not installed, so times are schedule estimates without live departures/ETAs (install: npx skills add Jaguar-Kwok/daily-skill --skill hk-transport -g -y).`
 
@@ -347,6 +352,7 @@ block with a brief reminder such as:
 
 If `scripts/transitous_router.py` or `scripts/transitous_router.sh` fails because the
 Transitous MOTIS 2 API changed or updated its parameters/schema:
+
 1. Use `websearch` / `webfetch` to check the official documentation at
    `https://transitous.org/api/`.
 2. Show the user the proposed diff for [`scripts/transitous_router.py`](scripts/transitous_router.py),
